@@ -21,39 +21,39 @@ type server struct {
 var db *pgxpool.Pool
 
 func initDB() {
-    dbURL := fmt.Sprintf(
-        "postgres://%s:%s@%s:%s/%s",
-        os.Getenv("DB_USER"),
-        os.Getenv("DB_PASSWORD"),
-        os.Getenv("DB_HOST"),
-        os.Getenv("DB_PORT"),
-        os.Getenv("DB_NAME"),
-    )
+	dbURL := fmt.Sprintf(
+		"postgres://%s:%s@%s:%s/%s",
+		os.Getenv("DB_USER"),
+		os.Getenv("DB_PASSWORD"),
+		os.Getenv("DB_HOST"),
+		os.Getenv("DB_PORT"),
+		os.Getenv("DB_NAME"),
+	)
 
-    var err error
-    for i := 0; i < 10; i++ {
-        db, err = pgxpool.New(context.Background(), dbURL)
-        if err == nil {
-            ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-            defer cancel()
-            if pingErr := db.Ping(ctx); pingErr == nil {
-                fmt.Println("Connected to Postgres successfully")
-                return
-            }
-        }
-        fmt.Println("Waiting for database to be ready...")
-        time.Sleep(3 * time.Second)
-    }
+	var err error
+	for i := 0; i < 10; i++ {
+		db, err = pgxpool.New(context.Background(), dbURL)
+		if err == nil {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if pingErr := db.Ping(ctx); pingErr == nil {
+				fmt.Println("Connected to Postgres successfully")
+				return
+			}
+		}
+		fmt.Println("Waiting for database to be ready...")
+		time.Sleep(3 * time.Second)
+	}
 
-    log.Fatalf("Unable to connect to database after retries: %v", err)
+	log.Fatalf("Unable to connect to database after retries: %v", err)
 }
 
-
 func getNotificationsByType(ctx context.Context, ntype string) ([]*pb.Notification, error) {
+	fmt.Println(ntype)
 	rows, err := db.Query(ctx, `
 		SELECT id, title, read, date, user_id
 		FROM notifications
-		WHERE type = $1
+		WHERE type = $1::notification_type
 	`, ntype)
 	if err != nil {
 		return nil, err

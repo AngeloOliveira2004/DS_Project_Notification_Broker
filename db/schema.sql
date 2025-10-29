@@ -40,3 +40,6 @@ VALUES ('Seller added a new product', 'seller_new_product', 1);
 
 INSERT INTO notifications (title, type, user_id)
 VALUES ('Weekly email update', 'email_update', 1);
+
+INSERT INTO notifications (title, type, user_id)
+VALUES ('Weekly email update 1', 'email_update', 1);

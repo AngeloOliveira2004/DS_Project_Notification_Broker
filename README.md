@@ -1,5 +1,10 @@
 # Prototype-6.1 -> Push-notifications
 
+## Run
+```shell
+./rebuild.sh
+```
+
 ## Dependencies 
 
 - Docker 

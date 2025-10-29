@@ -2,18 +2,19 @@ version: "3.9"
 
 services:
   # Database
+  # Database
   db:
-    image: postgres:15
+    build:
+      context: ./db
     container_name: notifications_db
     environment:
       POSTGRES_USER: user
       POSTGRES_PASSWORD: password
       POSTGRES_DB: notifications
-    volumes:
-      - db_data:/var/lib/postgresql/data
-      - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql
     ports:
       - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
 
   # Backend
   backend:

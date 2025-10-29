@@ -4,6 +4,9 @@ set -e
 # Stop and remove all containers
 docker compose down
 
+# Remove the database volume (replace 'db_data' with your volume name)
+docker volume rm -f prototype-61-push-notifications_db_data || true
+
 # Remove all images
 docker compose rm -sf
 
