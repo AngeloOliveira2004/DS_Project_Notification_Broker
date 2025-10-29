@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -214,9 +215,20 @@ func handleGetAllNotifications(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
-	conn, err := grpc.Dial("localhost:8081", grpc.WithInsecure())
+	backendHost := os.Getenv("BACKEND_HOST")
+	if backendHost == "" {
+		backendHost = "localhost" //For local testing
+	}
+	backendPort := os.Getenv("BACKEND_PORT")
+	if backendPort == "" {
+		backendPort = "8081"
+	}
+	backendAddr := fmt.Sprintf("%s:%s", backendHost, backendPort)
+
+	// Connect to backend gRPC server
+	conn, err := grpc.Dial(backendAddr, grpc.WithInsecure())
 	if err != nil {
-		log.Fatalf("could not connect to backend: %v", err)
+		log.Fatalf("could not connect to backend at %s: %v", backendAddr, err)
 	}
 	defer conn.Close()
 
