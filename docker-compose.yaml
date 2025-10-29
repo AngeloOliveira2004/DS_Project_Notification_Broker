@@ -1,19 +1,24 @@
 version: "3.9"
 
 services:
+  # Database
   db:
     image: postgres:15
+    container_name: notifications_db
     environment:
       POSTGRES_USER: user
       POSTGRES_PASSWORD: password
       POSTGRES_DB: notifications
     volumes:
+      - db_data:/var/lib/postgresql/data
       - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql
     ports:
       - "5432:5432"
 
+  # Backend
   backend:
     build: ./backend
+    container_name: notifications_backend
     environment:
       DB_HOST: db
       DB_PORT: 5432
@@ -25,8 +30,10 @@ services:
     ports:
       - "8081:8081"
 
+  # Middleware
   middleware:
     build: ./middleware
+    container_name: notifications_middleware
     environment:
       BACKEND_HOST: backend
       BACKEND_PORT: 8081
@@ -35,7 +42,15 @@ services:
     ports:
       - "8080:8080"
 
+  # Frontend
   frontend:
     build: ./frontend
+    container_name: notifications_frontend
+    depends_on:
+      - middleware
     ports:
       - "5500:80"
+
+# Volumes
+volumes:
+  db_data:
