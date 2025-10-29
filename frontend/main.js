@@ -80,6 +80,6 @@ function render(notifications) {
 }
 
 // ---- Polling (easy to replace with WebSockets later) ----
-const POLL_INTERVAL_MS = 5000; // 5 seconds
+const POLL_INTERVAL_MS = 50000; // 5 seconds
 loadNotifications();
 setInterval(loadNotifications, POLL_INTERVAL_MS);

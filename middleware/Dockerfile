@@ -2,13 +2,16 @@ FROM golang:1.25-alpine
 
 WORKDIR /app
 
-COPY go.mod go.sum ./
+# Copy go.mod and go.sum for dependency resolution
+COPY middleware/go.mod middleware/go.sum ./
 RUN go mod download
 
-COPY . .
+# Copy proto definitions and middleware source
+COPY proto ./proto
+COPY middleware .
 
-RUN go build -o middleware main.go
+# Build the middleware binary
+RUN go build -o middleware .
 
 EXPOSE 8080
-
 CMD ["./middleware"]

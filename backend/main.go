@@ -51,12 +51,13 @@ var messageNotifications = []*pb.Notification{
 
 // Generic notifications
 func (s *server) GetNotifications(ctx context.Context, _ *pb.Empty) (*pb.NotificationList, error) {
-	fmt.Println("📨 GetNotifications called")
+	fmt.Println("GetNotifications called")
 	return &pb.NotificationList{Notifications: generalNotifications}, nil
 }
 
 // Mark as read
 func (s *server) MarkAsRead(ctx context.Context, req *pb.NotificationId) (*pb.Notification, error) {
+	fmt.Println("MarkAsRead called")
 	all := [][]*pb.Notification{
 		generalNotifications,
 		orderNotifications,
