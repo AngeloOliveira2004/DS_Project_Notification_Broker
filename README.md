@@ -1,1 +1,1 @@
-# prototype-6.1-push-notifications
+# Prototype-6.1 -> Push-notifications
