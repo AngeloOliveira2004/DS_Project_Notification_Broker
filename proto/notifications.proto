@@ -4,6 +4,17 @@ package notifications;
 
 option go_package = "./;proto";
 
+// Enums for notification type
+enum NotificationType {
+  UNKNOWN = 0;
+  MESSAGE = 1;
+  NEW_ORDER = 2;
+  WISHLIST_AVAILABLE = 3;
+  REPORT = 4;
+  SELLER_NEW_PRODUCT = 5;
+  EMAIL_UPDATE = 6;
+}
+
 // Messages
 
 message Empty {}
@@ -13,6 +24,8 @@ message Notification {
   string title = 2;
   bool read = 3;
   string date = 4;
+  int32 user_id = 5; // optional, maps to DB user_id
+  NotificationType type = 6;
 }
 
 message NotificationList {

@@ -5,9 +5,12 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"os"
+	"time"
 
 	pb "notifications/proto"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc"
 )
 
@@ -15,108 +18,134 @@ type server struct {
 	pb.UnimplementedNotificationServiceServer
 }
 
-// TODO get from DB
+var db *pgxpool.Pool
 
-var generalNotifications = []*pb.Notification{
-	{Id: 1, Title: "System maintenance scheduled", Read: false, Date: "2025-10-26"},
-	{Id: 2, Title: "Your account was updated", Read: true, Date: "2025-10-25"},
+func initDB() {
+    dbURL := fmt.Sprintf(
+        "postgres://%s:%s@%s:%s/%s",
+        os.Getenv("DB_USER"),
+        os.Getenv("DB_PASSWORD"),
+        os.Getenv("DB_HOST"),
+        os.Getenv("DB_PORT"),
+        os.Getenv("DB_NAME"),
+    )
+
+    var err error
+    for i := 0; i < 10; i++ {
+        db, err = pgxpool.New(context.Background(), dbURL)
+        if err == nil {
+            ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+            defer cancel()
+            if pingErr := db.Ping(ctx); pingErr == nil {
+                fmt.Println("Connected to Postgres successfully")
+                return
+            }
+        }
+        fmt.Println("Waiting for database to be ready...")
+        time.Sleep(3 * time.Second)
+    }
+
+    log.Fatalf("Unable to connect to database after retries: %v", err)
 }
 
-var orderNotifications = []*pb.Notification{
-	{Id: 10, Title: "Order #1234 placed successfully", Read: false, Date: "2025-10-26"},
-	{Id: 11, Title: "Order #1233 shipped", Read: true, Date: "2025-10-25"},
-}
 
-var wishlistNotifications = []*pb.Notification{
-	{Id: 20, Title: "Your wishlist item 'Eco Mug' is now available", Read: false, Date: "2025-10-27"},
-}
-
-var reportNotifications = []*pb.Notification{
-	{Id: 30, Title: "New abuse report from user #882", Read: false, Date: "2025-10-26"},
-}
-
-var sellerNotifications = []*pb.Notification{
-	{Id: 40, Title: "Seller 'NatureCo' added new product 'Organic Tea'", Read: false, Date: "2025-10-28"},
-}
-
-var emailNotifications = []*pb.Notification{
-	{Id: 50, Title: "New promotion: 20% off Fair Trade items", Read: false, Date: "2025-10-28"},
-}
-
-var messageNotifications = []*pb.Notification{
-	{Id: 60, Title: "You have a new message from Seller 'EcoCrafts'", Read: false, Date: "2025-10-27"},
-}
-
-// TODO: All handlers are mocked, request from other services or jumpseller
-
-// Generic notifications
-func (s *server) GetNotifications(ctx context.Context, _ *pb.Empty) (*pb.NotificationList, error) {
-	fmt.Println("GetNotifications called")
-	return &pb.NotificationList{Notifications: generalNotifications}, nil
-}
-
-// Mark as read
-func (s *server) MarkAsRead(ctx context.Context, req *pb.NotificationId) (*pb.Notification, error) {
-	fmt.Println("MarkAsRead called")
-	all := [][]*pb.Notification{
-		generalNotifications,
-		orderNotifications,
-		wishlistNotifications,
-		reportNotifications,
-		sellerNotifications,
-		emailNotifications,
-		messageNotifications,
+func getNotificationsByType(ctx context.Context, ntype string) ([]*pb.Notification, error) {
+	rows, err := db.Query(ctx, `
+		SELECT id, title, read, date, user_id
+		FROM notifications
+		WHERE type = $1
+	`, ntype)
+	if err != nil {
+		return nil, err
 	}
+	defer rows.Close()
 
-	for _, group := range all {
-		for _, n := range group {
-			if n.Id == req.Id {
-				n.Read = true
-				fmt.Println("Marked as read:", n.Title)
-				return n, nil
-			}
+	notifications := []*pb.Notification{}
+	for rows.Next() {
+		var n pb.Notification
+		var date time.Time
+		var userID int32
+		if err := rows.Scan(&n.Id, &n.Title, &n.Read, &date, &userID); err != nil {
+			return nil, err
 		}
+		n.Date = date.Format("2006-01-02")
+		n.UserId = userID
+		notifications = append(notifications, &n)
 	}
-	return nil, fmt.Errorf("notification %d not found", req.Id)
+	return notifications, nil
 }
 
-// Order notifications
+func (s *server) GetNotifications(ctx context.Context, _ *pb.Empty) (*pb.NotificationList, error) {
+	return &pb.NotificationList{Notifications: []*pb.Notification{}}, nil // optional: return general notifications
+}
+
 func (s *server) GetOrderNotifications(ctx context.Context, _ *pb.Empty) (*pb.NotificationList, error) {
-	fmt.Println("GetOrderNotifications called")
-	return &pb.NotificationList{Notifications: orderNotifications}, nil
+	n, err := getNotificationsByType(ctx, "new_order")
+	if err != nil {
+		return nil, err
+	}
+	return &pb.NotificationList{Notifications: n}, nil
 }
 
-// Wishlist notifications
 func (s *server) GetWishlistNotifications(ctx context.Context, _ *pb.Empty) (*pb.NotificationList, error) {
-	fmt.Println("GetWishlistNotifications called")
-	return &pb.NotificationList{Notifications: wishlistNotifications}, nil
+	n, err := getNotificationsByType(ctx, "wishlist_available")
+	if err != nil {
+		return nil, err
+	}
+	return &pb.NotificationList{Notifications: n}, nil
 }
 
-// Report notifications
 func (s *server) GetReportNotifications(ctx context.Context, _ *pb.Empty) (*pb.NotificationList, error) {
-	fmt.Println("GetReportNotifications called")
-	return &pb.NotificationList{Notifications: reportNotifications}, nil
+	n, err := getNotificationsByType(ctx, "report")
+	if err != nil {
+		return nil, err
+	}
+	return &pb.NotificationList{Notifications: n}, nil
 }
 
-// Seller notifications
 func (s *server) GetSellerNotifications(ctx context.Context, _ *pb.Empty) (*pb.NotificationList, error) {
-	fmt.Println("GetSellerNotifications called")
-	return &pb.NotificationList{Notifications: sellerNotifications}, nil
+	n, err := getNotificationsByType(ctx, "seller_new_product")
+	if err != nil {
+		return nil, err
+	}
+	return &pb.NotificationList{Notifications: n}, nil
 }
 
-// Email notifications
 func (s *server) GetEmailNotifications(ctx context.Context, _ *pb.Empty) (*pb.NotificationList, error) {
-	fmt.Println("GetEmailNotifications called")
-	return &pb.NotificationList{Notifications: emailNotifications}, nil
+	n, err := getNotificationsByType(ctx, "email_update")
+	if err != nil {
+		return nil, err
+	}
+	return &pb.NotificationList{Notifications: n}, nil
 }
 
-// Message notifications
 func (s *server) GetMessageNotifications(ctx context.Context, _ *pb.Empty) (*pb.NotificationList, error) {
-	fmt.Println("GetMessageNotifications called")
-	return &pb.NotificationList{Notifications: messageNotifications}, nil
+	n, err := getNotificationsByType(ctx, "message")
+	if err != nil {
+		return nil, err
+	}
+	return &pb.NotificationList{Notifications: n}, nil
+}
+
+func (s *server) MarkAsRead(ctx context.Context, req *pb.NotificationId) (*pb.Notification, error) {
+	var n pb.Notification
+	var date time.Time
+	var userID int32
+	err := db.QueryRow(ctx,
+		"UPDATE notifications SET read = TRUE WHERE id=$1 RETURNING id, title, read, date, user_id",
+		req.Id,
+	).Scan(&n.Id, &n.Title, &n.Read, &date, &userID)
+	if err != nil {
+		return nil, fmt.Errorf("notification %d not found", req.Id)
+	}
+	n.Date = date.Format("2006-01-02")
+	n.UserId = userID
+	return &n, nil
 }
 
 func main() {
+	initDB()
+
 	lis, err := net.Listen("tcp", ":8081")
 	if err != nil {
 		log.Fatalf("Failed to listen: %v", err)
