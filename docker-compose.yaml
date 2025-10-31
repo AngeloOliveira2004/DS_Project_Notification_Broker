@@ -49,7 +49,7 @@ services:
 
   # Frontend
   frontend:
-    build: ./frontend
+    build: ./frontend_react
     container_name: notifications_frontend
     depends_on:
       - middleware
