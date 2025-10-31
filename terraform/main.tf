@@ -1,40 +1,94 @@
-resource "google_cloud_run_v2_service" "default" {
-  name     = var.service_name
+# Create Artifact Registry repo
+resource "google_artifact_registry_repository" "repo" {
+  location      = var.region
+  repository_id = var.artifact_repo
+  format        = "DOCKER"
+  description   = "Docker images for notifications app"
+}
+
+# Backend Service
+resource "google_cloud_run_service" "backend" {
+  name     = "notifications-backend"
   location = var.region
 
   template {
-    containers {
-      image = var.docker_image
-
-      # Example environment variables
-      env {
-        name  = "DB_URL"
-        value = var.db_url
-      }
-
-      env {
-        name  = "BACKEND_URL"
-        value = var.backend_url
-      }
-
-      resources {
-        cpu    = "1"
-        memory = "512Mi"
+    spec {
+      containers {
+        image = "${var.region}-docker.pkg.dev/${var.project_id}/${var.artifact_repo}/backend:latest"
+        env {
+          name  = "DB_USER"
+          value = "user"
+        }
+        env {
+          name  = "DB_PASSWORD"
+          value = "password"
+        }
+        env {
+          name  = "DB_NAME"
+          value = "notifications"
+        }
       }
     }
   }
+
+  autogenerate_revision_name = true
 }
 
-resource "google_cloud_run_v2_service_iam_binding" "public_access" {
-  project  = google_cloud_run_v2_service.default.project
-  location = google_cloud_run_v2_service.default.location
-  name     = google_cloud_run_v2_service.default.name
+# Middleware Service
+resource "google_cloud_run_service" "middleware" {
+  name     = "notifications-middleware"
+  location = var.region
 
-  role    = "roles/run.invoker"
-  members = ["allUsers"]
+  template {
+    spec {
+      containers {
+        image = "${var.region}-docker.pkg.dev/${var.project_id}/${var.artifact_repo}/middleware:latest"
+        env {
+          name  = "BACKEND_HOST"
+          value = google_cloud_run_service.backend.status[0].url
+        }
+
+      }
+    }
+  }
+
+  autogenerate_revision_name = true
 }
 
-output "service_url" {
-  description = "The URL of the deployed Cloud Run service."
-  value       = google_cloud_run_v2_service.default.uri
+# Frontend Service
+resource "google_cloud_run_service" "frontend" {
+  name     = "notifications-frontend"
+  location = var.region
+
+  template {
+    spec {
+      containers {
+        image = "${var.region}-docker.pkg.dev/${var.project_id}/${var.artifact_repo}/frontend:latest"
+      }
+    }
+  }
+
+  autogenerate_revision_name = true
+}
+
+# Database (Cloud SQL Postgres)
+resource "google_sql_database_instance" "postgres" {
+  name             = "notifications-db"
+  database_version = "POSTGRES_15"
+  region           = var.region
+
+  settings {
+    tier = "db-f1-micro"
+  }
+}
+
+resource "google_sql_user" "db_user" {
+  name     = "user"
+  instance = google_sql_database_instance.postgres.name
+  password = "password"
+}
+
+resource "google_sql_database" "notifications" {
+  name     = "notifications"
+  instance = google_sql_database_instance.postgres.name
 }

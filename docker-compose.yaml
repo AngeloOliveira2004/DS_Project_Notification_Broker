@@ -2,7 +2,6 @@ version: "3.9"
 
 services:
   # Database
-  # Database
   db:
     build:
       context: ./db
@@ -49,7 +48,7 @@ services:
 
   # Frontend
   frontend:
-    build: ./frontend_react
+    build: ./frontend
     container_name: notifications_frontend
     depends_on:
       - middleware

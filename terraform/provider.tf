@@ -1,11 +1,14 @@
-module "backend" {
-  source       = "./cloudrun_service"
-  service_name = "backend"
-  docker_image = "gcr.io/my-project/backend:latest"
+terraform {
+  required_providers {
+    google = {
+      source  = "hashicorp/google"
+      version = "~> 6.0"
+    }
+  }
+  required_version = ">= 1.5.0"
 }
 
-module "middleware" {
-  source       = "./cloudrun_service"
-  service_name = "middleware"
-  docker_image = "gcr.io/my-project/middleware:latest"
+provider "google" {
+  project = var.project_id
+  region  = var.region
 }
