@@ -4,7 +4,7 @@ set -e
 # -------------------------
 # Configurable Variables
 # -------------------------
-PROJECT_ID="ds-push-notifications-476811"
+PROJECT_ID="ds-push-notifications-476917"
 REGION="europe-west2"
 ARTIFACT_REPO="push-notifications"
 

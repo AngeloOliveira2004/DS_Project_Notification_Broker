@@ -25,7 +25,7 @@ resource "google_cloud_run_service" "backend" {
         }
         env {
           name  = "DB_HOST"
-          value = google_sql_database_instance.notifications_db.connection_name
+          value = google_sql_database_instance.postgres.connection_name
         }
         env {
           name  = "DB_PORT"

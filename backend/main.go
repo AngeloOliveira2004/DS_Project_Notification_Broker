@@ -97,7 +97,7 @@ func getNotificationsByType(ctx context.Context, ntype string) ([]*pb.Notificati
 }
 
 func (s *server) GetNotifications(ctx context.Context, _ *pb.Empty) (*pb.NotificationList, error) {
-	return &pb.NotificationList{Notifications: []*pb.Notification{}}, nil // optional: return general notifications
+	return &pb.NotificationList{Notifications: []*pb.Notification{}}, nil
 }
 
 func (s *server) GetOrderNotifications(ctx context.Context, _ *pb.Empty) (*pb.NotificationList, error) {
