@@ -7,14 +7,19 @@ resource "google_artifact_registry_repository" "repo" {
 }
 
 # Backend Service
-resource "google_cloud_run_service" "backend" {
+resource "google_cloud_run_v2_service" "backend" {
   name     = "notifications-backend"
   location = var.region
 
   template {
-    spec {
       containers {
         image = "${var.region}-docker.pkg.dev/${var.project_id}/${var.artifact_repo}/backend:latest"
+
+        ports {
+          name           = "h2c"
+          container_port = 8080
+        }
+
         env {
           name  = "DB_USER"
           value = "user"
@@ -52,10 +57,7 @@ resource "google_cloud_run_service" "backend" {
           value = var.mailtrap_pass
         }
       }
-    }
   }
-
-  autogenerate_revision_name = true
 }
 
 # Middleware Service
@@ -69,7 +71,7 @@ resource "google_cloud_run_service" "middleware" {
         image = "${var.region}-docker.pkg.dev/${var.project_id}/${var.artifact_repo}/middleware:latest"
         env {
           name  = "BACKEND_HOST"
-          value = google_cloud_run_service.backend.status[0].url
+          value = google_cloud_run_v2_service.backend.uri
         }
 
       }
@@ -120,4 +122,18 @@ resource "google_sql_user" "db_user" {
 resource "google_sql_database" "notifications" {
   name     = "notifications"
   instance = google_sql_database_instance.postgres.name
+}
+
+data "google_iam_policy" "noauth" {
+  binding {
+    role    = "roles/run.invoker"
+    members = ["allUsers"]
+  }
+}
+
+resource "google_cloud_run_service_iam_policy" "noauth" {
+  location    = google_cloud_run_service.frontend.location
+  project     = var.project_id
+  service     = google_cloud_run_service.frontend.name
+  policy_data = data.google_iam_policy.noauth.policy_data
 }

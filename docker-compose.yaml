@@ -25,7 +25,7 @@ services:
     env_file:
       - backend/.env
     ports:
-      - "8081:8081"
+      - "8080:8080"
 
   # Middleware
   middleware:
@@ -35,7 +35,7 @@ services:
     container_name: notifications_middleware
     environment:
       BACKEND_HOST: backend
-      BACKEND_PORT: 8081
+      BACKEND_PORT: 8080
     depends_on:
       - backend
     ports:

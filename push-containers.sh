@@ -27,12 +27,9 @@ function build_and_push() {
   local IMAGE=$1
   local DOCKERFILE=$2
 
-  echo "Building ${IMAGE} from ${DOCKERFILE}..."
-  docker build -t "${IMAGE}" -f "${DOCKERFILE}" .
-  
-  echo "Pushing ${IMAGE}..."
-  docker push "${IMAGE}"
-  echo "✅ ${IMAGE} pushed successfully!"
+  echo "Building ${IMAGE} from ${DOCKERFILE} for linux/amd64..."
+  docker buildx build --platform linux/amd64 -t "${IMAGE}" -f "${DOCKERFILE}" --push .
+  echo "✅ ${IMAGE} built and pushed successfully!"
 }
 
 # -------------------------
@@ -43,4 +40,4 @@ build_and_push "${MIDDLEWARE_IMAGE}" "${MIDDLEWARE_DOCKERFILE}"
 build_and_push "${FRONTEND_IMAGE}" "${FRONTEND_DOCKERFILE}"
 build_and_push "${DB_IMAGE}" "${DB_DOCKERFILE}"
 
-echo "All images built and pushed!"
+echo "🎉 All images built and pushed for linux/amd64!"

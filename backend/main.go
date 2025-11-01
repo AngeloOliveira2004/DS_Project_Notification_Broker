@@ -186,11 +186,11 @@ func (s *server) MarkAsRead(ctx context.Context, req *pb.NotificationId) (*pb.No
 }
 
 func main() {
-	initDB()
+	//initDB()
 
 	port := os.Getenv("PORT")
 	if port == "" {
-		port = "8081" // local default
+		port = "8080" // local default
 	}
 
 	addr := fmt.Sprintf(":%s", port)
@@ -201,7 +201,7 @@ func main() {
 
 	s := grpc.NewServer()
 	pb.RegisterNotificationServiceServer(s, &server{})
-	fmt.Println("Backend running on gRPC :8081")
+	fmt.Println("Backend running on gRPC :8080")
 
 	if err := s.Serve(lis); err != nil {
 		log.Fatalf("Failed to serve: %v", err)

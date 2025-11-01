@@ -224,7 +224,7 @@ func main() {
 		}
 		backendPort := os.Getenv("BACKEND_PORT")
 		if backendPort == "" {
-			backendPort = "8081"
+			backendPort = "8080"
 		}
 		backendURL = fmt.Sprintf("%s:%s", backendHost, backendPort)
 	}

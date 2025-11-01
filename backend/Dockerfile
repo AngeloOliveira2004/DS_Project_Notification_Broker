@@ -2,7 +2,7 @@ FROM golang:1.25-alpine
 
 WORKDIR /app
 
-# Copy go.mod and go.sum first (from backend folder)
+# Copy go.mod and go.sum
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 
@@ -10,7 +10,11 @@ RUN go mod download
 COPY proto ./proto
 COPY backend .
 
-RUN go build -o backend .
+# Build statically for Cloud Run
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o backend .
 
-EXPOSE 8081
+# Use the same port Cloud Run sets
+ENV PORT=8080
+EXPOSE 8080
+
 CMD ["./backend"]
