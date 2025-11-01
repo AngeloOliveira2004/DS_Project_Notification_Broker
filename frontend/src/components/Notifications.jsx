@@ -1,4 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
+import "./Notifications.css"
+
 import {
   getAllNotifications,
   getOrderNotifications,
@@ -23,7 +25,9 @@ const SOURCES = [
 export default function Notifications() {
   const [notifications, setNotifications] = useState([]);
   const [error, setError] = useState(null);
+  const [open, setOpen] = useState(false);
   const displayedIds = useRef(new Set());
+  const dropdownRef = useRef(null);
 
   // Ask for browser notification permission
   useEffect(() => {
@@ -46,18 +50,12 @@ export default function Notifications() {
         const newOnes = fetched.filter((n) => !displayedIds.current.has(n.id));
 
         if (newOnes.length > 0) {
-          // Update displayed IDs set
           newOnes.forEach((n) => displayedIds.current.add(n.id));
-
-          // Trigger browser notifications for new ones
           newOnes.forEach(showBrowserNotification);
 
-          // Add to state (keep old + new, avoid duplicates)
           setNotifications((prev) => {
             const all = [...prev, ...newOnes];
-            const unique = Array.from(
-              new Map(all.map((n) => [n.id, n])).values()
-            );
+            const unique = Array.from(new Map(all.map((n) => [n.id, n])).values());
             return unique.sort((a, b) => new Date(b.date) - new Date(a.date));
           });
         }
@@ -67,16 +65,26 @@ export default function Notifications() {
       }
     };
 
-    // Delay initial load a bit, then start polling
     const timeout = setTimeout(() => {
       load();
       poller = setInterval(load, 5000);
-    }, 10000);
+    }, 5000);
 
     return () => {
       clearTimeout(timeout);
       clearInterval(poller);
     };
+  }, []);
+
+  // Handle clicking outside dropdown to close
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   const handleMarkAsRead = async (id) => {
@@ -86,39 +94,45 @@ export default function Notifications() {
     );
   };
 
+  const unreadCount = notifications.filter((n) => !n.read).length;
+
   return (
-    <div className="max-w-xl mx-auto bg-white p-6 rounded-2xl shadow">
-      <h1 className="text-2xl font-semibold mb-4 text-center">🔔 Notifications</h1>
-      {error && <p className="text-red-600">{error}</p>}
-      {notifications.length === 0 ? (
-        <p>No notifications found.</p>
-      ) : (
-        <ul className="divide-y">
-          {notifications.map((n) => (
-            <li
-              key={n.id}
-              className={`flex justify-between items-center py-3 ${
-                n.read ? "opacity-60" : ""
-              }`}
-            >
-              <div>
-                <strong>{n.title}</strong>
-                <br />
-                <small>{new Date(n.date).toLocaleString()}</small>
-              </div>
-              {n.read ? (
-                <small>✅ Read</small>
-              ) : (
-                <button
-                  onClick={() => handleMarkAsRead(n.id)}
-                  className="bg-blue-600 text-white px-3 py-1 rounded-md hover:bg-blue-700"
-                >
-                  Mark as read
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
+    <div className="notifications-container" ref={dropdownRef}>
+      {/* Bell icon */}
+      <button onClick={() => setOpen(o => !o)} className="bell-button">
+        <span className="bell-icon">🔔</span>
+        {unreadCount > 0 && (
+          <span className="bell-badge">
+            {unreadCount > 9 ? "9+" : unreadCount}
+          </span>
+        )}
+      </button>
+
+      {/* Dropdown */}
+      {open && (
+        <div className="dropdown">
+          <h3 className="dropdown-title">Notifications</h3>
+          {error && <p className="error">{error}</p>}
+          {notifications.length === 0 ? (
+            <p className="no-notifications">No notifications found.</p>
+          ) : (
+            <ul className="notification-list">
+              {notifications.map(n => (
+                <li key={n.id} className={`notification-item ${n.read ? "read" : ""}`}>
+                  <div className="notification-content">
+                    <strong className="notification-title">{n.title}</strong>
+                    <small className="notification-date">{new Date(n.date).toLocaleString()}</small>
+                  </div>
+                  {!n.read && (
+                    <button onClick={() => handleMarkAsRead(n.id)} className="mark-button">
+                      Mark
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
     </div>
   );

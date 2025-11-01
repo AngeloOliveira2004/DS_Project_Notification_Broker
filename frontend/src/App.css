@@ -40,3 +40,15 @@
 .read-the-docs {
   color: #888;
 }
+
+.app-container {
+  min-height: 100vh;
+  background-color: #f9fafb;
+  position: relative;
+}
+
+.notifications-wrapper {
+  position: absolute;
+  top: 1rem;
+  right: 1.5rem;
+}
