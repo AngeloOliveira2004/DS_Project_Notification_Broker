@@ -24,6 +24,14 @@ resource "google_cloud_run_service" "backend" {
           value = "password"
         }
         env {
+          name  = "DB_HOST"
+          value = google_sql_database_instance.notifications_db.connection_name
+        }
+        env {
+          name  = "DB_PORT"
+          value = "5432"
+        }
+        env {
           name  = "DB_NAME"
           value = "notifications"
         }
@@ -64,6 +72,11 @@ resource "google_cloud_run_service" "frontend" {
     spec {
       containers {
         image = "${var.region}-docker.pkg.dev/${var.project_id}/${var.artifact_repo}/frontend:latest"
+
+        env {
+          name  = "VITE_MIDDLEWARE_URL"
+          value = google_cloud_run_service.middleware.status[0].url
+        }
       }
     }
   }

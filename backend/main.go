@@ -146,7 +146,13 @@ func (s *server) MarkAsRead(ctx context.Context, req *pb.NotificationId) (*pb.No
 func main() {
 	initDB()
 
-	lis, err := net.Listen("tcp", ":8081")
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8081" // local default
+	}
+
+	addr := fmt.Sprintf(":%s", port)
+	lis, err := net.Listen("tcp", addr)
 	if err != nil {
 		log.Fatalf("Failed to listen: %v", err)
 	}

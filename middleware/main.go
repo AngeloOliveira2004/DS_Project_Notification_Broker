@@ -215,36 +215,44 @@ func handleGetAllNotifications(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
-    // Read backend URL from environment variable (full URL)
-    backendURL := os.Getenv("BACKEND_URL")
-    if backendURL == "" {
-        backendURL = "localhost:8081" // For local testing
-    }
+	// Read backend URL from environment variable (full URL)
+	backendURL := os.Getenv("BACKEND_URL")
+	if backendURL == "" {
+		backendHost := os.Getenv("BACKEND_HOST")
+		if backendHost == "" {
+			backendHost = "localhost"
+		}
+		backendPort := os.Getenv("BACKEND_PORT")
+		if backendPort == "" {
+			backendPort = "8081"
+		}
+		backendURL = fmt.Sprintf("%s:%s", backendHost, backendPort)
+	}
 
-    // Connect to backend gRPC server
-    conn, err := grpc.Dial(backendURL, grpc.WithInsecure())
-    if err != nil {
-        log.Fatalf("could not connect to backend at %s: %v", backendURL, err)
-    }
-    defer conn.Close()
+	// Connect to backend gRPC server
+	conn, err := grpc.Dial(backendURL, grpc.WithInsecure())
+	if err != nil {
+		log.Fatalf("could not connect to backend at %s: %v", backendURL, err)
+	}
+	defer conn.Close()
 
-    grpcClient = pb.NewNotificationServiceClient(conn)
+	grpcClient = pb.NewNotificationServiceClient(conn)
 
-    // REST endpoints
-    http.HandleFunc("/api/notifications/all", withCORS(handleGetAllNotifications))
-    http.HandleFunc("/api/orders", withCORS(handleOrderNotifications))
-    http.HandleFunc("/api/wishlist", withCORS(handleWishlistNotifications))
-    http.HandleFunc("/api/reports", withCORS(handleReportNotifications))
-    http.HandleFunc("/api/subscriptions", withCORS(handleSellerNotifications))
-    http.HandleFunc("/api/emails", withCORS(handleEmailNotifications))
-    http.HandleFunc("/api/messages", withCORS(handleMessageNotifications))
-    http.HandleFunc("/api/notifications/", withCORS(handleMarkAsRead))
+	// REST endpoints
+	http.HandleFunc("/api/notifications/all", withCORS(handleGetAllNotifications))
+	http.HandleFunc("/api/orders", withCORS(handleOrderNotifications))
+	http.HandleFunc("/api/wishlist", withCORS(handleWishlistNotifications))
+	http.HandleFunc("/api/reports", withCORS(handleReportNotifications))
+	http.HandleFunc("/api/subscriptions", withCORS(handleSellerNotifications))
+	http.HandleFunc("/api/emails", withCORS(handleEmailNotifications))
+	http.HandleFunc("/api/messages", withCORS(handleMessageNotifications))
+	http.HandleFunc("/api/notifications/", withCORS(handleMarkAsRead))
 
-    port := os.Getenv("PORT")
-    if port == "" {
-        port = "8080" // Cloud Run default
-    }
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080" // Cloud Run default
+	}
 
-    fmt.Printf("🚀 Middleware running on :%s (REST) → backend %s (gRPC)\n", port, backendURL)
-    log.Fatal(http.ListenAndServe(":"+port, nil))
+	fmt.Printf("🚀 Middleware running on :%s (REST) → backend %s (gRPC)\n", port, backendURL)
+	log.Fatal(http.ListenAndServe(":"+port, nil))
 }

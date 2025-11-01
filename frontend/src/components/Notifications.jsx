@@ -25,13 +25,10 @@ export default function Notifications() {
   const [error, setError] = useState(null);
   const displayedIds = useRef(new Set());
 
-  // Request browser notification permission
+  // Ask for browser notification permission
   useEffect(() => {
     if (!("Notification" in window)) return;
-
-    if (Notification.permission === "default") {
-      Notification.requestPermission();
-    }
+    if (Notification.permission === "default") Notification.requestPermission();
   }, []);
 
   // Polling logic
@@ -41,27 +38,36 @@ export default function Notifications() {
     const load = async () => {
       try {
         const results = await Promise.allSettled(SOURCES.map((fn) => fn()));
-        const all = results
+        const fetched = results
           .filter((r) => r.status === "fulfilled")
-          .flatMap((r) => r.value)
-          .sort((a, b) => new Date(b.date) - new Date(a.date));
+          .flatMap((r) => r.value);
 
-        // Browser notifications for new ones
-        all.forEach((n) => {
-          if (!displayedIds.current.has(n.id)) {
-            displayedIds.current.add(n.id);
-            showBrowserNotification(n);
-          }
-        });
+        // Filter only new notifications
+        const newOnes = fetched.filter((n) => !displayedIds.current.has(n.id));
 
-        setNotifications(all);
+        if (newOnes.length > 0) {
+          // Update displayed IDs set
+          newOnes.forEach((n) => displayedIds.current.add(n.id));
+
+          // Trigger browser notifications for new ones
+          newOnes.forEach(showBrowserNotification);
+
+          // Add to state (keep old + new, avoid duplicates)
+          setNotifications((prev) => {
+            const all = [...prev, ...newOnes];
+            const unique = Array.from(
+              new Map(all.map((n) => [n.id, n])).values()
+            );
+            return unique.sort((a, b) => new Date(b.date) - new Date(a.date));
+          });
+        }
       } catch (err) {
         console.error("Failed to load notifications:", err);
         setError(err.message);
       }
     };
 
-    // Start after 10 seconds
+    // Delay initial load a bit, then start polling
     const timeout = setTimeout(() => {
       load();
       poller = setInterval(load, 5000);
