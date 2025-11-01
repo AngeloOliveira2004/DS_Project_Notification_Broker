@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"net/smtp"
 	"os"
 	"time"
 
@@ -19,6 +20,26 @@ type server struct {
 }
 
 var db *pgxpool.Pool
+
+func sendMailTrapEmail(to, subject, body string) error {
+	smtpHost := os.Getenv("MAILTRAP_HOST")
+	smtpPort := os.Getenv("MAILTRAP_PORT")
+	username := os.Getenv("MAILTRAP_USER")
+	password := os.Getenv("MAILTRAP_PASS")
+
+	auth := smtp.PlainAuth("", username, password, smtpHost)
+
+	msg := []byte(fmt.Sprintf(
+		"Subject: %s\r\n"+
+			"From: %s\r\n"+
+			"To: %s\r\n"+
+			"\r\n%s\r\n",
+		subject, "from@example.com", to, body,
+	))
+
+	addr := fmt.Sprintf("%s:%s", smtpHost, smtpPort)
+	return smtp.SendMail(addr, auth, "from@example.com", []string{to}, msg)
+}
 
 func initDB() {
 	dbURL := fmt.Sprintf(
@@ -95,11 +116,32 @@ func (s *server) GetWishlistNotifications(ctx context.Context, _ *pb.Empty) (*pb
 	return &pb.NotificationList{Notifications: n}, nil
 }
 
+var emailsSent = make(map[int32]bool) // Workaround to prevent multiple email (Just for testing)
+
 func (s *server) GetReportNotifications(ctx context.Context, _ *pb.Empty) (*pb.NotificationList, error) {
 	n, err := getNotificationsByType(ctx, "report")
 	if err != nil {
 		return nil, err
 	}
+
+	for _, notif := range n {
+		if emailsSent[notif.Id] {
+			continue
+		}
+
+		to := "recipient@example.com"
+		subject := "New Report Notification"
+		body := fmt.Sprintf("Report '%s' is available.", notif.Title)
+
+		if err := sendMailTrapEmail(to, subject, body); err != nil {
+			fmt.Printf("Failed to send email for notification %d: %v\n", notif.Id, err)
+			continue
+		}
+
+		emailsSent[notif.Id] = true
+		fmt.Printf("Report email sent for notification %d\n", notif.Id)
+	}
+
 	return &pb.NotificationList{Notifications: n}, nil
 }
 

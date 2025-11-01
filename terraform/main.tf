@@ -35,6 +35,22 @@ resource "google_cloud_run_service" "backend" {
           name  = "DB_NAME"
           value = "notifications"
         }
+        env {
+          name  = "MAILTRAP_HOST"
+          value = var.mailtrap_host
+        }
+        env {
+          name  = "MAILTRAP_PORT"
+          value = var.mailtrap_port
+        }
+        env {
+          name  = "MAILTRAP_USER"
+          value = var.mailtrap_user
+        }
+        env {
+          name  = "MAILTRAP_PASS"
+          value = var.mailtrap_pass
+        }
       }
     }
   }

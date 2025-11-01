@@ -55,3 +55,8 @@ variable "db_password" {
   sensitive   = true
 }
 
+variable "mailtrap_host" {}
+variable "mailtrap_port" {}
+variable "mailtrap_user" {}
+variable "mailtrap_pass" {}
+
