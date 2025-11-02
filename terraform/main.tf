@@ -4,6 +4,10 @@ resource "google_artifact_registry_repository" "repo" {
   repository_id = var.artifact_repo
   format        = "DOCKER"
   description   = "Docker images for notifications app"
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 # Backend Service
@@ -135,5 +139,19 @@ resource "google_cloud_run_service_iam_policy" "noauth" {
   location    = google_cloud_run_service.frontend.location
   project     = var.project_id
   service     = google_cloud_run_service.frontend.name
+  policy_data = data.google_iam_policy.noauth.policy_data
+}
+
+resource "google_cloud_run_service_iam_policy" "middleware_noauth" {
+  location    = google_cloud_run_service.middleware.location
+  project     = var.project_id
+  service     = google_cloud_run_service.middleware.name
+  policy_data = data.google_iam_policy.noauth.policy_data
+}
+
+resource "google_cloud_run_service_iam_policy" "backend_noauth" {
+  location    = google_cloud_run_v2_service.backend.location
+  project     = var.project_id
+  service     = google_cloud_run_v2_service.backend.name
   policy_data = data.google_iam_policy.noauth.policy_data
 }
