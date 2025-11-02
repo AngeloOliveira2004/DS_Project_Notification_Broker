@@ -28,7 +28,7 @@ function build_and_push() {
   local DOCKERFILE=$2
 
   echo "Building ${IMAGE} from ${DOCKERFILE} for linux/amd64..."
-  docker buildx build --platform linux/amd64 -t "${IMAGE}" -f "${DOCKERFILE}" --push .
+  docker buildx build --platform linux/amd64 -t "${IMAGE}" -f "${DOCKERFILE}" --no-cache --push .
   echo "✅ ${IMAGE} built and pushed successfully!"
 }
 

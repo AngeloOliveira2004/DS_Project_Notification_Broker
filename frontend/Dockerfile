@@ -26,4 +26,4 @@ COPY ./frontend/nginx.conf /etc/nginx/conf.d/default.conf
 EXPOSE 8080
 
 # Start Nginx
-CMD ["nginx", "-g", "daemon off;"]
+CMD ["sh", "-c", "echo '🚀 Starting Frontend at $(date)' && nginx -g 'daemon off;'"]

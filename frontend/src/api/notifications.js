@@ -1,7 +1,8 @@
-const API_BASE = import.meta.env.VITE_MIDDLEWARE_URL || "http://localhost:8080/api";
+const API_BASE = "https://notifications-middleware-112403856761.europe-west2.run.app/api";
 
 
 async function safeFetch(url, options = {}) {
+  console.log("HERE")
   const res = await fetch(url, options);
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   return res.json();

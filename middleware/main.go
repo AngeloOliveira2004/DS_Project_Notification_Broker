@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -14,6 +16,7 @@ import (
 	pb "notifications/proto"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
 )
 
 var grpcClient pb.NotificationServiceClient
@@ -214,9 +217,34 @@ func handleGetAllNotifications(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, allNotifications)
 }
 
+func NewConn(host string, insecure bool) (*grpc.ClientConn, error) {
+	var opts []grpc.DialOption
+	if host != "" {
+		opts = append(opts, grpc.WithAuthority(host))
+	}
+
+	if insecure {
+		opts = append(opts, grpc.WithInsecure())
+	} else {
+		// Note: On the Windows platform, use of x509.SystemCertPool() requires
+		// Go version 1.18 or higher.
+		systemRoots, err := x509.SystemCertPool()
+		if err != nil {
+			return nil, err
+		}
+		cred := credentials.NewTLS(&tls.Config{
+			RootCAs: systemRoots,
+		})
+		opts = append(opts, grpc.WithTransportCredentials(cred))
+	}
+
+	return grpc.Dial(host, opts...)
+}
+
 func main() {
 	// Read backend URL from environment variable (full URL)
-	backendURL := os.Getenv("BACKEND_URL")
+	//backendURL := os.Getenv("BACKEND_URL")
+	backendURL := "notifications-backend-d54cyrqcsa-nw.a.run.app:443"
 	if backendURL == "" {
 		backendHost := os.Getenv("BACKEND_HOST")
 		if backendHost == "" {
@@ -230,7 +258,7 @@ func main() {
 	}
 
 	// Connect to backend gRPC server
-	conn, err := grpc.Dial(backendURL, grpc.WithInsecure())
+	conn, err := NewConn(backendURL, false)
 	if err != nil {
 		log.Fatalf("could not connect to backend at %s: %v", backendURL, err)
 	}

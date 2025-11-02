@@ -42,14 +42,15 @@ func sendMailTrapEmail(to, subject, body string) error {
 }
 
 func initDB() {
-	dbURL := fmt.Sprintf(
+	/*dbURL := fmt.Sprintf(
 		"postgres://%s:%s@%s:%s/%s",
 		os.Getenv("DB_USER"),
 		os.Getenv("DB_PASSWORD"),
 		os.Getenv("DB_HOST"),
 		os.Getenv("DB_PORT"),
 		os.Getenv("DB_NAME"),
-	)
+	)*/
+	dbURL := "postgres://user:password@35.189.86.243:5432/notifications"
 
 	var err error
 	for i := 0; i < 10; i++ {
@@ -186,7 +187,7 @@ func (s *server) MarkAsRead(ctx context.Context, req *pb.NotificationId) (*pb.No
 }
 
 func main() {
-	//initDB()
+	initDB()
 
 	port := os.Getenv("PORT")
 	if port == "" {
