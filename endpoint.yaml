@@ -1,0 +1,133 @@
+openapi: 3.0.3
+info:
+  title: Notifications API
+  version: 1.0.0
+  description: REST API for managing user notifications and preferences.
+
+paths:
+  /{user_id}/notifications:
+    get:
+      summary: Get all notifications for a user
+      parameters:
+        - in: path
+          name: user_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of all notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+
+  /{user_id}/notifications/unseen:
+    get:
+      summary: Get all unseen notifications for a user
+      parameters:
+        - in: path
+          name: user_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of unseen notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+
+  /{user_id}/notifications/{notification_id}/seen:
+    patch:
+      summary: Mark a notification as seen
+      parameters:
+        - in: path
+          name: user_id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: notification_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Notification marked as seen
+
+  /{user_id}/preferences:
+    get:
+      summary: Get user notification preferences
+      parameters:
+        - in: path
+          name: user_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Returns current preferences
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preferences"
+
+    patch:
+      summary: Update user notification preferences
+      parameters:
+        - in: path
+          name: user_id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Preferences"
+      responses:
+        "200":
+          description: Preferences updated successfully
+
+components:
+  schemas:
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          example: "NEW_MESSAGE"
+        title:
+          type: string
+        content:
+          type: string
+        seen:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    Preferences:
+      type: object
+      properties:
+        email_notifications:
+          type: boolean
+          example: true
+        push_notifications:
+          type: boolean
+          example: true
+        sound_enabled:
+          type: boolean
+          example: false
+        language:
+          type: string
+          example: "en"

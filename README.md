@@ -1,11 +1,14 @@
-# Prototype-6.1 -> Push-notifications
+## Architecture
+![Architecture](docs/images/DS.png)
 
-## Run
-```shell
-./rebuild.sh
-```
+### Frontend
+- React App that defines components to show the notification. Uses websocket with backend
 
-## Dependencies 
+### Database
+- Postegres instance that stores all notification and user preferences
 
-- Docker 
-- Go 1.25.3
+### Backend
+- Subscribes all notifications types
+- If needed, sends email
+- Uses websocket with frontend for real time communication
+- Stores all notifications it receives in the DB
