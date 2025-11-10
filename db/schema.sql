@@ -1,45 +1,36 @@
--- Drop table and type if they exist (safe to re-run)
-DROP TABLE IF EXISTS notifications CASCADE;
-DROP TYPE IF EXISTS notification_type;
+CREATE TYPE notification_type AS ENUM ('email', 'sms', 'push');
 
--- Create enum for notification type
-CREATE TYPE notification_type AS ENUM (
-    'message',
-    'new_order',
-    'wishlist_available',
-    'report',
-    'seller_new_product',
-    'email_update'
-);
 
--- Create notifications table
 CREATE TABLE notifications (
     id SERIAL PRIMARY KEY,
-    title TEXT NOT NULL,
-    read BOOLEAN DEFAULT FALSE,
-    date TIMESTAMP NOT NULL DEFAULT NOW(),
-    type notification_type NOT NULL,
-    user_id INT -- optional, remove comment if you want it mandatory
+    user_id INT NOT NULL,
+    type notification_type NOT NULL DEFAULT 'push',
+    payload TEXT,
+    seen BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Sample inserts
-INSERT INTO notifications (title, type, user_id) 
-VALUES ('Order #123 has been shipped', 'new_order', 1);
+CREATE INDEX idx_notifications_user_id ON notifications(user_id);
 
-INSERT INTO notifications (title, type, user_id) 
-VALUES ('You have a new message', 'message', 2);
+CREATE TABLE preferences (
+    id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL,
+    data JSONB NOT NULL DEFAULT '{}'::jsonb
+);
 
-INSERT INTO notifications (title, type, user_id)
-VALUES ('Wishlist item is now available', 'wishlist_available', 1);
+CREATE INDEX idx_preferences_user_id ON preferences(user_id);
 
-INSERT INTO notifications (title, type, user_id)
-VALUES ('New report submitted by user', 'report', 0); -- 0 for admin
+INSERT INTO preferences (user_id, data)
+VALUES
+    (1, '{"email_notifications": true, "push_notifications": true, "sound_enabled": false, "language": "en"}'),
+    (2, '{"email_notifications": false, "push_notifications": true, "sound_enabled": true, "language": "pt"}'),
+    (3, '{"email_notifications": true, "push_notifications": false, "sound_enabled": true, "language": "fr"}');
 
-INSERT INTO notifications (title, type, user_id)
-VALUES ('Seller added a new product', 'seller_new_product', 1);
-
-INSERT INTO notifications (title, type, user_id)
-VALUES ('Weekly email update', 'email_update', 1);
-
-INSERT INTO notifications (title, type, user_id)
-VALUES ('Weekly email update 1', 'email_update', 1);
+INSERT INTO notifications (user_id, type, payload, seen)
+VALUES
+    (1, 'push', 'New bid on your auction #42', false),
+    (1, 'email', 'Your password was changed successfully', true),
+    (2, 'sms', 'Auction #57 has ended. You won!', false),
+    (2, 'push', 'New message from user Carol', true),
+    (3, 'email', 'Weekly summary: 3 new offers on your items', false),
+    (3, 'push', 'System maintenance scheduled for tomorrow', false);

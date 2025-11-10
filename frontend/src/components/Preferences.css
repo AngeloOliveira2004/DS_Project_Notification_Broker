@@ -1,0 +1,85 @@
+.preferences-container {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  padding: 20px;
+  max-width: 400px;
+  margin: 0 auto;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.prefs-title {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #1d3557;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 6px;
+  margin-bottom: 12px;
+}
+
+.prefs-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.prefs-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #333;
+  font-size: 0.95rem;
+}
+
+.prefs-item input[type="checkbox"] {
+  transform: scale(1.2);
+  margin-right: 8px;
+}
+
+.prefs-select {
+  margin-left: 8px;
+  padding: 4px;
+  border-radius: 5px;
+  border: 1px solid #ccc;
+}
+
+.prefs-save-btn {
+  margin-top: 16px;
+  width: 100%;
+  background: #457b9d;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 10px;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.prefs-save-btn:hover {
+  background: #1d3557;
+}
+
+.prefs-save-btn:disabled {
+  background: #a8dadc;
+  cursor: not-allowed;
+}
+
+.prefs-message {
+  color: #2a9d8f;
+  text-align: center;
+  margin: 10px 0;
+  font-size: 0.9rem;
+}
+
+.prefs-error {
+  color: #e63946;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.prefs-loading {
+  text-align: center;
+  font-size: 0.95rem;
+  color: #555;
+}

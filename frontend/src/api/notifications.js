@@ -1,45 +1,48 @@
-const API_BASE = "https://notifications-middleware-112403856761.europe-west2.run.app/api";
+const API_BASE = import.meta.env.VITE_BACKEND_URL;
 
-
+// Simple wrapper for fetch with error handling
 async function safeFetch(url, options = {}) {
-  console.log("HERE")
   const res = await fetch(url, options);
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   return res.json();
 }
 
+// ---------------------------
+// Notifications Endpoints
+// ---------------------------
 
-export async function getAllNotifications() {
-  return safeFetch(`${API_BASE}/notifications/all`);
+// Get all notifications for a user
+export async function getAllNotifications(userId) {
+  return safeFetch(`${API_BASE}/${userId}/notifications`);
 }
 
-export async function getOrderNotifications() {
-  return safeFetch(`${API_BASE}/orders`);
+// Get unseen notifications for a user
+export async function getUnseenNotifications(userId) {
+  return safeFetch(`${API_BASE}/${userId}/notifications/unseen`);
 }
 
-export async function getWishlistNotifications() {
-  return safeFetch(`${API_BASE}/wishlist`);
-}
-
-export async function getReportNotifications() {
-  return safeFetch(`${API_BASE}/reports`);
-}
-
-export async function getSellerNewProductNotifications() {
-  return safeFetch(`${API_BASE}/subscriptions`);
-}
-
-export async function getEmailUpdates() {
-  return safeFetch(`${API_BASE}/emails`);
-}
-
-export async function getMessageNotifications() {
-  return safeFetch(`${API_BASE}/messages`);
-}
-
-export async function markAsRead(id) {
-  return safeFetch(`${API_BASE}/notifications/${id}/read`, {
+// Mark a specific notification as seen
+export async function markNotificationAsSeen(userId, notificationId) {
+  return safeFetch(`${API_BASE}/${userId}/notifications/${notificationId}/seen`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
+  });
+}
+
+// ---------------------------
+// Preferences Endpoints
+// ---------------------------
+
+// Get user preferences
+export async function getPreferences(userId) {
+  return safeFetch(`${API_BASE}/${userId}/preferences`);
+}
+
+// Update user preferences
+export async function updatePreferences(userId, preferences) {
+  return safeFetch(`${API_BASE}/${userId}/preferences`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(preferences),
   });
 }
