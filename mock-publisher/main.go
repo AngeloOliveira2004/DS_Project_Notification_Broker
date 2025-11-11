@@ -20,7 +20,7 @@ const (
 )
 
 type Notification struct {
-	UserID  uint             `json:"user_id"`
+	UserID  string           `json:"user_id"`
 	Type    NotificationType `json:"type"`
 	Payload string           `json:"payload"`
 	Date    time.Time        `json:"date"`
@@ -54,9 +54,9 @@ func main() {
 
 	// Hard-coded notifications
 	messages := []Notification{
-		{UserID: 1, Type: Push, Payload: "Notification 1", Date: time.Now()},
-		{UserID: 2, Type: Email, Payload: "Notification 2", Date: time.Now()},
-		{UserID: 3, Type: SMS, Payload: "Notification 3", Date: time.Now()},
+		{UserID: "1", Type: Push, Payload: "Notification 1", Date: time.Now()},
+		{UserID: "2", Type: Email, Payload: "Notification 2", Date: time.Now()},
+		{UserID: "3", Type: SMS, Payload: "Notification 3", Date: time.Now()},
 	}
 
 	for _, msg := range messages {

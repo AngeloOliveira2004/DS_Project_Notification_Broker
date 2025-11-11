@@ -5,6 +5,7 @@ go 1.24.0
 require (
 	cloud.google.com/go/pubsub v1.50.1
 	github.com/gin-gonic/gin v1.10.0
+	github.com/gorilla/websocket v1.5.1
 	gorm.io/driver/postgres v1.5.7
 	gorm.io/gorm v1.30.0
 )

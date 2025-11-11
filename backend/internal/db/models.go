@@ -36,7 +36,7 @@ const (
 // Notification represents a notification record
 type Notification struct {
 	ID        uint             `gorm:"primaryKey" json:"id"`
-	UserID    uint             `gorm:"not null" json:"user_id"`
+	UserID    string           `gorm:"not null" json:"user_id"`
 	Type      NotificationType `gorm:"type:notification_type;not null;default:'push'" json:"type"`
 	Payload   string           `gorm:"type:text" json:"payload"`
 	Seen      bool             `gorm:"default:false" json:"seen"`
@@ -45,7 +45,7 @@ type Notification struct {
 
 // Preferences represents user preferences stored as JSONB
 type Preferences struct {
-	ID     uint  `gorm:"primaryKey" json:"id"`
-	UserID uint  `gorm:"not null" json:"user_id"`
-	Data   JSONB `gorm:"type:jsonb;default:'{}'" json:"data"` // map for JSONB
+	ID     uint   `gorm:"primaryKey" json:"id"`
+	UserID string `gorm:"not null" json:"user_id"`
+	Data   JSONB  `gorm:"type:jsonb;default:'{}'" json:"data"` // map for JSONB
 }

@@ -11,7 +11,7 @@ import (
 
 // NotificationMessage represents a parsed message from Pub/Sub
 type NotificationMessage struct {
-	UserID  uint
+	UserID  string
 	Payload []byte
 }
 
@@ -41,13 +41,15 @@ func StartSubscriber(ctx context.Context, cfg *config.Config, notificationCh cha
 }
 
 // parseUserID extracts the user_id from the message payload
-func parseUserID(data []byte) uint {
+func parseUserID(data []byte) string {
 	var msg struct {
-		UserID uint `json:"user_id"`
+		UserID string `json:"user_id"`
 	}
+
 	if err := json.Unmarshal(data, &msg); err != nil {
 		log.Printf("[Broker] Failed to parse user_id: %v", err)
-		return 0
+		return ""
 	}
+
 	return msg.UserID
 }

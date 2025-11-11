@@ -34,10 +34,10 @@ type Handlers struct {
 
 // GetAllNotifications handles GET /:user_id/notifications
 func (h *Handlers) GetAllNotifications(c *gin.Context) {
-	userID, _ := strconv.Atoi(c.Param("user_id"))
-	log.Printf("[API] GET /%d/notifications received", userID)
+	userID := c.Param("user_id")
+	log.Printf("[API] GET /%s/notifications received", userID)
 
-	notifs, err := h.DB.GetNotifications(uint(userID))
+	notifs, err := h.DB.GetNotifications(userID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch notifications"})
 		return
@@ -59,10 +59,10 @@ func (h *Handlers) GetAllNotifications(c *gin.Context) {
 
 // GetUnseenNotifications handles GET /:user_id/notifications/unseen
 func (h *Handlers) GetUnseenNotifications(c *gin.Context) {
-	userID, _ := strconv.Atoi(c.Param("user_id"))
-	log.Printf("[API] GET /%d/notifications/unseen received", userID)
+	userID := c.Param("user_id")
+	log.Printf("[API] GET /%s/notifications/unseen received", userID)
 
-	notifs, err := h.DB.GetUnseenNotifications(uint(userID))
+	notifs, err := h.DB.GetUnseenNotifications(userID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch unseen notifications"})
 		return
@@ -85,8 +85,8 @@ func (h *Handlers) GetUnseenNotifications(c *gin.Context) {
 // MarkNotificationSeen handles PATCH /:user_id/notifications/:notification_id/seen
 func (h *Handlers) MarkNotificationSeen(c *gin.Context) {
 	notificationID, _ := strconv.Atoi(c.Param("notification_id"))
-	userID, _ := strconv.Atoi(c.Param("user_id"))
-	log.Printf("[API] PATCH /%d/notifications/%d/seen received", userID, notificationID)
+	userID := c.Param("user_id")
+	log.Printf("[API] PATCH /%s/notifications/%d/seen received", userID, notificationID)
 
 	if err := h.DB.MarkNotificationSeen(uint(notificationID)); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to mark notification as seen"})
@@ -98,10 +98,10 @@ func (h *Handlers) MarkNotificationSeen(c *gin.Context) {
 
 // GetPreferences handles GET /:user_id/preferences
 func (h *Handlers) GetPreferences(c *gin.Context) {
-	userID, _ := strconv.Atoi(c.Param("user_id"))
-	log.Printf("[API] GET /%d/preferences received", userID)
+	userID := c.Param("user_id")
+	log.Printf("[API] GET /%s/preferences received", userID)
 
-	prefs, err := h.DB.GetPreferences(uint(userID))
+	prefs, err := h.DB.GetPreferences(userID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch preferences"})
 		return
@@ -112,8 +112,8 @@ func (h *Handlers) GetPreferences(c *gin.Context) {
 
 // UpdatePreferences handles PATCH /:user_id/preferences
 func (h *Handlers) UpdatePreferences(c *gin.Context) {
-	userID, _ := strconv.Atoi(c.Param("user_id"))
-	log.Printf("[API] PATCH /%d/preferences received", userID)
+	userID := c.Param("user_id")
+	log.Printf("[API] PATCH /%s/preferences received", userID)
 
 	var prefs map[string]any
 	if err := c.BindJSON(&prefs); err != nil {
@@ -121,8 +121,8 @@ func (h *Handlers) UpdatePreferences(c *gin.Context) {
 		return
 	}
 
-	err := h.DB.UpdatePreferences(uint(userID), db.Preferences{
-		UserID: uint(userID),
+	err := h.DB.UpdatePreferences(userID, db.Preferences{
+		UserID: userID,
 		Data:   prefs,
 	})
 	if err != nil {

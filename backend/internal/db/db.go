@@ -46,7 +46,7 @@ func NewDB(cfg *config.Config) *DB {
 }
 
 // SaveNotification inserts a new notification
-func (db *DB) SaveNotification(userID uint, payload []byte) error {
+func (db *DB) SaveNotification(userID string, payload []byte) error {
 	notification := Notification{
 		UserID:    userID,
 		Type:      Push, // default, could parse from payload later
@@ -58,14 +58,14 @@ func (db *DB) SaveNotification(userID uint, payload []byte) error {
 }
 
 // GetNotifications returns all notifications for a user
-func (db *DB) GetNotifications(userID uint) ([]Notification, error) {
+func (db *DB) GetNotifications(userID string) ([]Notification, error) {
 	var notifications []Notification
 	err := db.Client.Where("user_id = ?", userID).Find(&notifications).Error
 	return notifications, err
 }
 
 // GetUnseenNotifications returns only unseen notifications
-func (db *DB) GetUnseenNotifications(userID uint) ([]Notification, error) {
+func (db *DB) GetUnseenNotifications(userID string) ([]Notification, error) {
 	var notifications []Notification
 	err := db.Client.Where("user_id = ? AND seen = false", userID).Find(&notifications).Error
 	return notifications, err
@@ -77,13 +77,13 @@ func (db *DB) MarkNotificationSeen(notificationID uint) error {
 }
 
 // GetPreferences retrieves preferences for a user
-func (db *DB) GetPreferences(userID uint) (Preferences, error) {
+func (db *DB) GetPreferences(userID string) (Preferences, error) {
 	var prefs Preferences
 	err := db.Client.Where("user_id = ?", userID).First(&prefs).Error
 	return prefs, err
 }
 
 // UpdatePreferences updates preferences for a user
-func (db *DB) UpdatePreferences(userID uint, prefs Preferences) error {
+func (db *DB) UpdatePreferences(userID string, prefs Preferences) error {
 	return db.Client.Model(&Preferences{}).Where("user_id = ?", userID).Updates(prefs).Error
 }

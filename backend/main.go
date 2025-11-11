@@ -9,6 +9,7 @@ import (
 	"myapp/internal/config"
 	"myapp/internal/db"
 	"myapp/internal/email"
+	"myapp/internal/ws"
 
 	"cloud.google.com/go/pubsub"
 	"github.com/gin-gonic/gin"
@@ -31,9 +32,11 @@ func main() {
 
 	go broker.StartSubscriber(ctx, cfg, notificationCh, pubsubClient)
 
+	wsManager := ws.NewManager()
+
 	go func() {
 		for msg := range notificationCh {
-			log.Printf("[Worker] Processing notification for user %d: %s", msg.UserID, string(msg.Payload))
+			log.Printf("[Worker] Processing notification for user %s: %s", msg.UserID, string(msg.Payload))
 
 			// Save to DB
 			if err := database.SaveNotification(msg.UserID, msg.Payload); err != nil {
@@ -47,9 +50,13 @@ func main() {
 				Content string `json:"payload"`
 				Email   string `json:"email,omitempty"` // optional
 			}
+
 			if err := json.Unmarshal(msg.Payload, &payload); err != nil {
 				log.Printf("[Worker] Failed to parse payload: %v", err)
-			} else if payload.Type == "email" && payload.Email != "" {
+				continue
+			}
+
+			if payload.Type == "email" && payload.Email != "" {
 				mailCfg := email.Config{
 					Host: cfg.MailHost,
 					Port: cfg.MailPort,
@@ -62,8 +69,8 @@ func main() {
 				email.SendEmail(mailCfg, payload.Email, subject, body)
 			}
 
-			// TODO: Send to WebSocket
-			// wsManager.Send(msg.UserID, payload.Content)
+			// Send to WebSocket if user is connected
+			wsManager.SendMessage(msg.UserID, msg.Payload)
 		}
 	}()
 
@@ -84,7 +91,8 @@ func main() {
 	handlers := &api.Handlers{DB: database}
 
 	router.GET("/ws/:user_id", func(c *gin.Context) {
-		c.String(200, "WebSocket endpoint placeholder")
+		userID := c.Param("user_id")
+		wsManager.HandleConnection(c.Writer, c.Request, userID)
 	})
 
 	api.RegisterRoutes(router, handlers)
