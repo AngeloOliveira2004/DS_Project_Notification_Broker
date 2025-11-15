@@ -28,9 +28,11 @@ func (j *JSONB) Scan(src interface{}) error {
 type NotificationType string
 
 const (
-	Email NotificationType = "email"
-	SMS   NotificationType = "sms"
-	Push  NotificationType = "push"
+	Email    NotificationType = "email"
+	SMS      NotificationType = "sms"
+	Wishlist NotificationType = "wishlist"
+	Report   NotificationType = "report"
+	Delivery NotificationType = "delivery"
 )
 
 // Notification represents a notification record

@@ -49,7 +49,7 @@ func NewDB(cfg *config.Config) *DB {
 func (db *DB) SaveNotification(userID string, payload []byte) error {
 	notification := Notification{
 		UserID:    userID,
-		Type:      Push, // default, could parse from payload later
+		Type:      Email, // default, could parse from payload later
 		Payload:   string(payload),
 		Seen:      false,
 		CreatedAt: time.Now(),

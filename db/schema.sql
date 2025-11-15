@@ -1,4 +1,4 @@
-CREATE TYPE notification_type AS ENUM ('email', 'sms', 'push');
+CREATE TYPE notification_type AS ENUM ('email', 'sms', 'wishlist', 'report', 'delivery');
 
 
 CREATE TABLE notifications (
@@ -28,9 +28,9 @@ VALUES
 
 INSERT INTO notifications (user_id, type, payload, seen)
 VALUES
-    (1, 'push', 'New bid on your auction #42', false),
-    (1, 'email', 'Your password was changed successfully', true),
+    (1, 'whislist', 'New bid on your auction #42', false),
+    (1, 'email', 'Your password was changed successfully', false),
     (2, 'sms', 'Auction #57 has ended. You won!', false),
-    (2, 'push', 'New message from user Carol', true),
+    (2, 'report', 'New message from user Carol', false),
     (3, 'email', 'Weekly summary: 3 new offers on your items', false),
-    (3, 'push', 'System maintenance scheduled for tomorrow', false);
+    (3, 'report', 'System maintenance scheduled for tomorrow', false);
