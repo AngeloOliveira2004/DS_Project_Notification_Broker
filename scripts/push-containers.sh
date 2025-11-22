@@ -11,7 +11,7 @@ ARTIFACT_REPO="push-notifications"
 
 # Toggle which containers to push
 PUSH_BACKEND=true
-PUSH_FRONTEND=true
+PUSH_FRONTEND=false
 PUSH_DB=false
 
 # Image names

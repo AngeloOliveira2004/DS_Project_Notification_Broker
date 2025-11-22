@@ -1,89 +1,149 @@
 package db
 
 import (
+	"context"
 	"log"
-	"myapp/internal/config"
 	"time"
 
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
+	"cloud.google.com/go/firestore"
 )
 
-// DB wraps the GORM client
 type DB struct {
-	Client *gorm.DB
+	Client *firestore.Client
 }
 
-// NewDB initializes the database connection
-func NewDB(cfg *config.Config) *DB {
-	var gormDB *gorm.DB
-	var err error
+func NewDB(projectID string) *DB {
+	log.Printf("[Firestore] Initializing Firestore client for project: %s", projectID)
 
-	dialector := postgres.Open(cfg.DatabaseURL)
+	ctx := context.Background()
 
-	// Retry loop in case DB is not ready yet
-	for i := 0; i < 20; i++ {
-		gormDB, err = gorm.Open(dialector, &gorm.Config{
-			Logger: logger.Default.LogMode(logger.Info),
-		})
-		if err == nil {
-			break
-		}
-		log.Printf("Waiting for DB... attempt %d/20", i+1)
-		time.Sleep(2 * time.Second)
-	}
+	client, err := firestore.NewClient(ctx, projectID)
 	if err != nil {
-		log.Fatalf("Failed to connect to DB: %v", err)
+		log.Fatalf("Failed to connect to Firestore: %v", err)
 	}
 
-	// Auto-migrate tables
-	if err := gormDB.AutoMigrate(&Notification{}, &Preferences{}); err != nil {
-		log.Fatalf("Failed to migrate DB: %v", err)
+	log.Printf("[Firestore] Connected successfully")
+
+	return &DB{Client: client}
+}
+
+func (db *DB) SaveNotification(userID string, payload []byte, notifType NotificationType) (string, error) {
+	log.Printf("[Firestore] Saving notification for user %s (type=%s)", userID, notifType)
+
+	ctx := context.Background()
+
+	notif := map[string]interface{}{
+		"type":       notifType,
+		"payload":    string(payload),
+		"seen":       false,
+		"created_at": time.Now(),
 	}
 
-	return &DB{Client: gormDB}
-}
+	docRef, _, err := db.Client.
+		Collection("users").
+		Doc(userID).
+		Collection("notifications").
+		Add(ctx, notif)
 
-// SaveNotification inserts a new notification
-func (db *DB) SaveNotification(userID string, payload []byte) error {
-	notification := Notification{
-		UserID:    userID,
-		Type:      Email, // default, could parse from payload later
-		Payload:   string(payload),
-		Seen:      false,
-		CreatedAt: time.Now(),
+	if err != nil {
+		log.Printf("[Firestore] ERROR saving notification for user %s: %v", userID, err)
+	} else {
+		log.Printf("[Firestore] Notification saved successfully for user %s", userID)
 	}
-	return db.Client.Create(&notification).Error
+
+	return docRef.ID, nil
 }
 
-// GetNotifications returns all notifications for a user
-func (db *DB) GetNotifications(userID string) ([]Notification, error) {
-	var notifications []Notification
-	err := db.Client.Where("user_id = ?", userID).Find(&notifications).Error
-	return notifications, err
+func (db *DB) GetNotifications(userID string) ([]map[string]interface{}, error) {
+	log.Printf("[Firestore] Retrieving all notifications for user %s", userID)
+
+	ctx := context.Background()
+
+	docs, err := db.Client.
+		Collection("users").
+		Doc(userID).
+		Collection("notifications").
+		OrderBy("created_at", firestore.Desc).
+		Documents(ctx).
+		GetAll()
+
+	if err != nil {
+		log.Printf("[Firestore] ERROR fetching notifications for user %s: %v", userID, err)
+		return nil, err
+	}
+
+	log.Printf("[Firestore] Retrieved %d notifications for user %s", len(docs), userID)
+	var result []map[string]interface{}
+	for _, d := range docs {
+		data := d.Data()
+		data["id"] = d.Ref.ID // Add Firestore document ID
+		result = append(result, data)
+	}
+
+	return result, nil
 }
 
-// GetUnseenNotifications returns only unseen notifications
-func (db *DB) GetUnseenNotifications(userID string) ([]Notification, error) {
-	var notifications []Notification
-	err := db.Client.Where("user_id = ? AND seen = false", userID).Find(&notifications).Error
-	return notifications, err
+func (db *DB) MarkNotificationSeen(userID, notifID string) error {
+	log.Printf("[Firestore] Marking notification %s as seen for user %s", notifID, userID)
+
+	ctx := context.Background()
+
+	_, err := db.Client.
+		Collection("users").
+		Doc(userID).
+		Collection("notifications").
+		Doc(notifID).
+		Update(ctx, []firestore.Update{
+			{Path: "seen", Value: true},
+		})
+
+	if err != nil {
+		log.Printf("[Firestore] ERROR marking notification %s as seen: %v", notifID, err)
+	} else {
+		log.Printf("[Firestore] Notification %s marked as seen", notifID)
+	}
+
+	return err
 }
 
-// MarkNotificationSeen updates a notification as seen
-func (db *DB) MarkNotificationSeen(notificationID uint) error {
-	return db.Client.Model(&Notification{}).Where("id = ?", notificationID).Update("seen", true).Error
+func (db *DB) GetPreferences(userID string) (map[string]interface{}, error) {
+	log.Printf("[Firestore] Fetching preferences for user %s", userID)
+
+	ctx := context.Background()
+
+	snap, err := db.Client.
+		Collection("users").
+		Doc(userID).
+		Collection("preferences").
+		Doc("prefs").
+		Get(ctx)
+
+	if err != nil {
+		log.Printf("[Firestore] ERROR fetching preferences for user %s: %v", userID, err)
+		return nil, err
+	}
+
+	log.Printf("[Firestore] Preferences fetched for user %s", userID)
+	return snap.Data(), nil
 }
 
-// GetPreferences retrieves preferences for a user
-func (db *DB) GetPreferences(userID string) (Preferences, error) {
-	var prefs Preferences
-	err := db.Client.Where("user_id = ?", userID).First(&prefs).Error
-	return prefs, err
-}
+func (db *DB) UpdatePreferences(userID string, prefs map[string]interface{}) error {
+	log.Printf("[Firestore] Updating preferences for user %s: %+v", userID, prefs)
 
-// UpdatePreferences updates preferences for a user
-func (db *DB) UpdatePreferences(userID string, prefs Preferences) error {
-	return db.Client.Model(&Preferences{}).Where("user_id = ?", userID).Updates(prefs).Error
+	ctx := context.Background()
+
+	_, err := db.Client.
+		Collection("users").
+		Doc(userID).
+		Collection("preferences").
+		Doc("prefs").
+		Set(ctx, prefs, firestore.MergeAll)
+
+	if err != nil {
+		log.Printf("[Firestore] ERROR updating preferences for user %s: %v", userID, err)
+	} else {
+		log.Printf("[Firestore] Preferences updated successfully for user %s", userID)
+	}
+
+	return err
 }

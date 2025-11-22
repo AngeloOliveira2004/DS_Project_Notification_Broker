@@ -39,7 +39,7 @@ const (
 type Notification struct {
 	ID        uint             `gorm:"primaryKey" json:"id"`
 	UserID    string           `gorm:"not null" json:"user_id"`
-	Type      NotificationType `gorm:"type:notification_type;not null;default:'push'" json:"type"`
+	Type      NotificationType `gorm:"type:notification_type;not null;default:'sms'" json:"type"`
 	Payload   string           `gorm:"type:text" json:"payload"`
 	Seen      bool             `gorm:"default:false" json:"seen"`
 	CreatedAt time.Time        `gorm:"autoCreateTime" json:"created_at"`

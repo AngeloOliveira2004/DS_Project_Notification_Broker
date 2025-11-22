@@ -10,6 +10,7 @@ import (
 	"myapp/internal/db"
 	"myapp/internal/email"
 	"myapp/internal/ws"
+	"time"
 
 	"cloud.google.com/go/pubsub"
 	"github.com/gin-gonic/gin"
@@ -18,7 +19,8 @@ import (
 func main() {
 	cfg := config.LoadConfig()
 
-	database := db.NewDB(cfg)
+	// Firestore client
+	database := db.NewDB(cfg.FirebaseProjectID)
 
 	notificationCh := make(chan broker.NotificationMessage, 100)
 
@@ -38,24 +40,34 @@ func main() {
 		for msg := range notificationCh {
 			log.Printf("[Worker] Processing notification for user %s: %s", msg.UserID, string(msg.Payload))
 
-			// Save to DB
-			if err := database.SaveNotification(msg.UserID, msg.Payload); err != nil {
-				log.Printf("[Worker] Error saving notification: %v", err)
-				continue
-			}
-
-			// Parse message payload
+			// Parse payload first to extract type
 			var payload struct {
 				Type    string `json:"type"`
 				Content string `json:"payload"`
 				Email   string `json:"email,omitempty"` // optional
 			}
-
 			if err := json.Unmarshal(msg.Payload, &payload); err != nil {
 				log.Printf("[Worker] Failed to parse payload: %v", err)
 				continue
 			}
 
+			// Save to Firestore
+			docID, err := database.SaveNotification(msg.UserID, msg.Payload, db.NotificationType(payload.Type))
+			if err != nil {
+				log.Printf("[Worker] Error saving notification: %v", err)
+				continue
+			}
+
+			wsPayload := map[string]interface{}{
+				"id":         docID,
+				"type":       payload.Type,
+				"payload":    payload.Content,
+				"seen":       false,
+				"created_at": time.Now().Format(time.RFC3339),
+			}
+			wsJSON, _ := json.Marshal(wsPayload)
+
+			// Send email if type is email
 			if payload.Type == "email" && payload.Email != "" {
 				mailCfg := email.Config{
 					Host: cfg.MailHost,
@@ -69,14 +81,13 @@ func main() {
 				email.SendEmail(mailCfg, payload.Email, subject, body)
 			}
 
-			// Send to WebSocket if user is connected
-			wsManager.SendMessage(msg.UserID, msg.Payload)
+			wsManager.SendMessage(msg.UserID, wsJSON)
 		}
 	}()
 
 	router := gin.Default()
 
-	// REMOVE: CORS middleware for testing
+	// Simple CORS middleware for testing
 	router.Use(func(c *gin.Context) {
 		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
 		c.Writer.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS")

@@ -39,7 +39,7 @@ export default function Notifications({ userId }) {
   // --- WebSocket connection ---
   useEffect(() => {
     const WS_BASE =
-      import.meta.env.VITE_WS_URL || "ws://localhost:8080/ws";
+      "wss://notifications-backend-112403856761.europe-west2.run.app/ws";
     const url = `${WS_BASE}/${userId}`;
 
     console.log("[WebSocket] Connecting to:", url);
