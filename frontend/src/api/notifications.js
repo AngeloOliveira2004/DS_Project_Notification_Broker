@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_BACKEND_URL;
+const API_BASE = "https://notifications-backend-112403856761.europe-west2.run.app/"
 
 // Simple wrapper for fetch with error handling
 async function safeFetch(url, options = {}) {

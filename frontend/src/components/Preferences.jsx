@@ -18,7 +18,10 @@ export default function Preferences({ userId }) {
     const load = async () => {
       try {
         const data = await getPreferences(userId);
-        setPrefs(data);
+        setPrefs((prev) => ({
+          ...prev,
+          ...data,   // merge Firestore data on top of defaults
+        }));
       } catch (err) {
         console.error("Failed to load preferences:", err);
         setError("Failed to load preferences");

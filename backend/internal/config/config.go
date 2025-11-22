@@ -7,8 +7,8 @@ import (
 
 // Config holds all application configuration
 type Config struct {
-	Port        string // HTTP server port
-	DatabaseURL string // PostgreSQL connection string
+	Port              string // HTTP server port
+	FirebaseProjectID string // Firebase connection string
 
 	// Pub/Sub
 	PubSubProjectID string
@@ -29,9 +29,9 @@ func LoadConfig() *Config {
 		port = "8080"
 	}
 
-	dbURL := os.Getenv("DATABASE_URL")
-	if dbURL == "" {
-		log.Fatal("DATABASE_URL is required")
+	firebaseProjectID := os.Getenv("FIREBASE_PROJECT_ID")
+	if firebaseProjectID == "" {
+		log.Fatal("FIREBASE_PROJECT_ID is required")
 	}
 
 	projectID := os.Getenv("PUBSUB_PROJECT_ID")
@@ -49,14 +49,14 @@ func LoadConfig() *Config {
 	mailFrom := os.Getenv("MAILTRAP_FROM")
 
 	return &Config{
-		Port:            port,
-		DatabaseURL:     dbURL,
-		PubSubProjectID: projectID,
-		Topic:           topic,
-		MailHost:        mailHost,
-		MailPort:        mailPort,
-		MailUser:        mailUser,
-		MailPass:        mailPass,
-		MailFrom:        mailFrom,
+		Port:              port,
+		PubSubProjectID:   projectID,
+		Topic:             topic,
+		MailHost:          mailHost,
+		MailPort:          mailPort,
+		MailUser:          mailUser,
+		MailPass:          mailPass,
+		MailFrom:          mailFrom,
+		FirebaseProjectID: firebaseProjectID,
 	}
 }

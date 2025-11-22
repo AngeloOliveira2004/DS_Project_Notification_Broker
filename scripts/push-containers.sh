@@ -1,43 +1,57 @@
 #!/usr/bin/env bash
 set -e
 
-# -------------------------
-# Configurable Variables
-# -------------------------
+# =====================================================
+# Settings
+# =====================================================
+
 PROJECT_ID="ds-push-notifications-476917"
 REGION="europe-west2"
 ARTIFACT_REPO="push-notifications"
 
-# Docker tags
+# Toggle which containers to push
+PUSH_BACKEND=true
+PUSH_FRONTEND=false
+
+# Image names
 BACKEND_IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${ARTIFACT_REPO}/backend:latest"
-MIDDLEWARE_IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${ARTIFACT_REPO}/middleware:latest"
 FRONTEND_IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${ARTIFACT_REPO}/frontend:latest"
-DB_IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${ARTIFACT_REPO}/db:latest"
 
-# Dockerfile locations
-BACKEND_DOCKERFILE="./backend/Dockerfile"
-MIDDLEWARE_DOCKERFILE="./middleware/Dockerfile"
-FRONTEND_DOCKERFILE="./frontend/Dockerfile"
-DB_DOCKERFILE="./db/Dockerfile"
+# Docker build contexts (NO MORE ROOT CONTEXT)
+BACKEND_CONTEXT="./../backend"
+FRONTEND_CONTEXT="./../frontend"
 
-# -------------------------
-# Build & Push Functions
-# -------------------------
+# =====================================================
+# Function: Build + Push
+# =====================================================
 function build_and_push() {
   local IMAGE=$1
   local DOCKERFILE=$2
+  local CONTEXT=$3
 
-  echo "Building ${IMAGE} from ${DOCKERFILE} for linux/amd64..."
-  docker buildx build --platform linux/amd64 -t "${IMAGE}" -f "${DOCKERFILE}" --no-cache --push .
-  echo "✅ ${IMAGE} built and pushed successfully!"
+  echo "📦 Building ${IMAGE} from ${DOCKERFILE}..."
+  docker buildx build \
+    --platform linux/amd64 \
+    -t "${IMAGE}" \
+    -f "${DOCKERFILE}" \
+    --push \
+    "${CONTEXT}"
+
+  echo "Successfully pushed: ${IMAGE}"
 }
 
-# -------------------------
-# Main
-# -------------------------
-build_and_push "${BACKEND_IMAGE}" "${BACKEND_DOCKERFILE}"
-build_and_push "${MIDDLEWARE_IMAGE}" "${MIDDLEWARE_DOCKERFILE}"
-build_and_push "${FRONTEND_IMAGE}" "${FRONTEND_DOCKERFILE}"
-build_and_push "${DB_IMAGE}" "${DB_DOCKERFILE}"
+# =====================================================
+# Execution
+# =====================================================
+echo "Starting build & push..."
 
-echo "🎉 All images built and pushed for linux/amd64!"
+if [ "$PUSH_BACKEND" = true ]; then
+  build_and_push "${BACKEND_IMAGE}" "${BACKEND_CONTEXT}/Dockerfile" "${BACKEND_CONTEXT}"
+fi
+
+if [ "$PUSH_FRONTEND" = true ]; then
+  build_and_push "${FRONTEND_IMAGE}" "${FRONTEND_CONTEXT}/Dockerfile" "${FRONTEND_CONTEXT}"
+fi
+
+echo ""
+echo "All selected images built & pushed!"

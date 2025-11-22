@@ -11,19 +11,25 @@ export default function Notifications({ userId }) {
   const [error, setError] = useState(null);
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const ws = useRef(null);
 
-  // Ask for browser notification permission
+  // --- Browser notification permission ---
   useEffect(() => {
     if ("Notification" in window && Notification.permission === "default") {
       Notification.requestPermission();
     }
   }, []);
 
-  // Initial load (we'll replace this with a websocket later)
   useEffect(() => {
     const load = async () => {
       try {
         const data = await getAllNotifications(userId);
+
+        if (!data || !Array.isArray(data)) {
+          setNotifications([]);
+          return;
+        }
+
         setNotifications(
           data.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
         );
@@ -34,8 +40,44 @@ export default function Notifications({ userId }) {
     };
     load();
   }, [userId]);
+  
+  // --- WebSocket connection ---
+  useEffect(() => {
+    const WS_BASE =
+      "wss://notifications-backend-112403856761.europe-west2.run.app/ws";
+    const url = `${WS_BASE}/${userId}`;
 
-  // Handle clicking outside dropdown to close
+    console.log("[WebSocket] Connecting to:", url);
+    ws.current = new WebSocket(url);
+
+    ws.current.onopen = () => console.log("[WebSocket] Connected");
+
+    ws.current.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        console.log("[WebSocket] New notification:", data);
+
+        // Add new notification to top of list
+        setNotifications((prev) => [data, ...prev]);
+
+        // Trigger native browser notification
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification(`New ${data.type} notification`, {
+            body: data.payload,
+          });
+        }
+      } catch (err) {
+        console.error("Invalid WS message:", err);
+      }
+    };
+
+    ws.current.onclose = () => console.log("[WebSocket] Disconnected");
+    ws.current.onerror = (err) => console.error("[WebSocket] Error:", err);
+
+    return () => ws.current?.close();
+  }, [userId]);
+
+  // --- Handle clicking outside dropdown ---
   useEffect(() => {
     function handleClickOutside(event) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -46,6 +88,7 @@ export default function Notifications({ userId }) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // --- Mark notification as read ---
   const handleMarkAsRead = async (n) => {
     try {
       await markNotificationAsSeen(userId, n.id);
@@ -84,16 +127,16 @@ export default function Notifications({ userId }) {
             <ul className="notification-list">
               {notifications.map((n) => (
                 <li
-                  key={n.id}
+                  key={n.id || Math.random()}
                   className={`notification-item ${n.seen ? "read" : ""}`}
                 >
                   <div className="notification-content">
                     <strong className="notification-type">
-                      {n.type.toUpperCase()}
+                      {n.type?.toUpperCase() || "UNKNOWN"}
                     </strong>
                     <p className="notification-payload">{n.payload}</p>
                     <small className="notification-date">
-                      {new Date(n.created_at).toLocaleString()}
+                      {new Date(n.created_at || Date.now()).toLocaleString()}
                     </small>
                   </div>
                   {!n.seen && (

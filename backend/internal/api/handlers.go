@@ -3,28 +3,19 @@ package api
 import (
 	"log"
 	"net/http"
-	"strconv"
 
 	"myapp/internal/db"
 
 	"github.com/gin-gonic/gin"
 )
 
-// Notification represents the JSON response for notifications
+// Notification API response struct
 type Notification struct {
-	ID        uint   `json:"id"`
+	ID        string `json:"id"`
 	Type      string `json:"type"`
 	Payload   string `json:"payload"`
 	Seen      bool   `json:"seen"`
 	CreatedAt string `json:"created_at"`
-}
-
-// Preferences represents the JSON structure for user preferences
-type Preferences struct {
-	EmailNotifications bool   `json:"email_notifications"`
-	PushNotifications  bool   `json:"push_notifications"`
-	SoundEnabled       bool   `json:"sound_enabled"`
-	Language           string `json:"language"`
 }
 
 // Handlers holds the DB reference
@@ -34,23 +25,29 @@ type Handlers struct {
 
 // GetAllNotifications handles GET /:user_id/notifications
 func (h *Handlers) GetAllNotifications(c *gin.Context) {
-	userID, _ := strconv.Atoi(c.Param("user_id"))
-	log.Printf("[API] GET /%d/notifications received", userID)
+	userID := c.Param("user_id")
+	log.Printf("[API] GET /%s/notifications", userID)
 
-	notifs, err := h.DB.GetNotifications(uint(userID))
+	notifs, err := h.DB.GetNotifications(userID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch notifications"})
 		return
 	}
 
 	var res []Notification
-	for _, n := range notifs {
+	for _, doc := range notifs {
+
+		createdAt := ""
+		if t, ok := doc["created_at"].(interface{ String() string }); ok {
+			createdAt = t.String()
+		}
+
 		res = append(res, Notification{
-			ID:        n.ID,
-			Type:      string(n.Type),
-			Payload:   n.Payload,
-			Seen:      n.Seen,
-			CreatedAt: n.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+			ID:        doc["id"].(string),
+			Type:      doc["type"].(string),
+			Payload:   doc["payload"].(string),
+			Seen:      doc["seen"].(bool),
+			CreatedAt: createdAt,
 		})
 	}
 
@@ -59,36 +56,45 @@ func (h *Handlers) GetAllNotifications(c *gin.Context) {
 
 // GetUnseenNotifications handles GET /:user_id/notifications/unseen
 func (h *Handlers) GetUnseenNotifications(c *gin.Context) {
-	userID, _ := strconv.Atoi(c.Param("user_id"))
-	log.Printf("[API] GET /%d/notifications/unseen received", userID)
+	userID := c.Param("user_id")
+	log.Printf("[API] GET /%s/notifications/unseen", userID)
 
-	notifs, err := h.DB.GetUnseenNotifications(uint(userID))
+	notifs, err := h.DB.GetNotifications(userID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch unseen notifications"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch notifications"})
 		return
 	}
 
-	var res []Notification
-	for _, n := range notifs {
-		res = append(res, Notification{
-			ID:        n.ID,
-			Type:      string(n.Type),
-			Payload:   n.Payload,
-			Seen:      n.Seen,
-			CreatedAt: n.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-		})
+	var unseen []Notification
+	for _, doc := range notifs {
+		if seen, _ := doc["seen"].(bool); !seen {
+
+			createdAt := ""
+			if t, ok := doc["created_at"].(interface{ String() string }); ok {
+				createdAt = t.String()
+			}
+
+			unseen = append(unseen, Notification{
+				ID:        doc["id"].(string),
+				Type:      doc["type"].(string),
+				Payload:   doc["payload"].(string),
+				Seen:      false,
+				CreatedAt: createdAt,
+			})
+		}
 	}
 
-	c.JSON(http.StatusOK, res)
+	c.JSON(http.StatusOK, unseen)
 }
 
 // MarkNotificationSeen handles PATCH /:user_id/notifications/:notification_id/seen
 func (h *Handlers) MarkNotificationSeen(c *gin.Context) {
-	notificationID, _ := strconv.Atoi(c.Param("notification_id"))
-	userID, _ := strconv.Atoi(c.Param("user_id"))
-	log.Printf("[API] PATCH /%d/notifications/%d/seen received", userID, notificationID)
+	userID := c.Param("user_id")
+	notifID := c.Param("notification_id")
 
-	if err := h.DB.MarkNotificationSeen(uint(notificationID)); err != nil {
+	log.Printf("[API] PATCH /%s/notifications/%s/seen", userID, notifID)
+
+	if err := h.DB.MarkNotificationSeen(userID, notifID); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to mark notification as seen"})
 		return
 	}
@@ -98,34 +104,30 @@ func (h *Handlers) MarkNotificationSeen(c *gin.Context) {
 
 // GetPreferences handles GET /:user_id/preferences
 func (h *Handlers) GetPreferences(c *gin.Context) {
-	userID, _ := strconv.Atoi(c.Param("user_id"))
-	log.Printf("[API] GET /%d/preferences received", userID)
+	userID := c.Param("user_id")
+	log.Printf("[API] GET /%s/preferences", userID)
 
-	prefs, err := h.DB.GetPreferences(uint(userID))
+	prefs, err := h.DB.GetPreferences(userID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch preferences"})
+		c.JSON(http.StatusOK, gin.H{}) // no prefs yet → return empty object
 		return
 	}
 
-	c.JSON(http.StatusOK, prefs.Data)
+	c.JSON(http.StatusOK, prefs)
 }
 
 // UpdatePreferences handles PATCH /:user_id/preferences
 func (h *Handlers) UpdatePreferences(c *gin.Context) {
-	userID, _ := strconv.Atoi(c.Param("user_id"))
-	log.Printf("[API] PATCH /%d/preferences received", userID)
+	userID := c.Param("user_id")
+	log.Printf("[API] PATCH /%s/preferences", userID)
 
-	var prefs map[string]any
+	var prefs map[string]interface{}
 	if err := c.BindJSON(&prefs); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	err := h.DB.UpdatePreferences(uint(userID), db.Preferences{
-		UserID: uint(userID),
-		Data:   prefs,
-	})
-	if err != nil {
+	if err := h.DB.UpdatePreferences(userID, prefs); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update preferences"})
 		return
 	}
