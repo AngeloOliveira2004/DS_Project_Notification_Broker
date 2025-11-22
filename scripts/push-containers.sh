@@ -12,17 +12,14 @@ ARTIFACT_REPO="push-notifications"
 # Toggle which containers to push
 PUSH_BACKEND=true
 PUSH_FRONTEND=false
-PUSH_DB=false
 
 # Image names
 BACKEND_IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${ARTIFACT_REPO}/backend:latest"
 FRONTEND_IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${ARTIFACT_REPO}/frontend:latest"
-DB_IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${ARTIFACT_REPO}/db:latest"
 
 # Docker build contexts (NO MORE ROOT CONTEXT)
 BACKEND_CONTEXT="./../backend"
 FRONTEND_CONTEXT="./../frontend"
-DB_CONTEXT="./../db"
 
 # =====================================================
 # Function: Build + Push
@@ -54,10 +51,6 @@ fi
 
 if [ "$PUSH_FRONTEND" = true ]; then
   build_and_push "${FRONTEND_IMAGE}" "${FRONTEND_CONTEXT}/Dockerfile" "${FRONTEND_CONTEXT}"
-fi
-
-if [ "$PUSH_DB" = true ]; then
-  build_and_push "${DB_IMAGE}" "${DB_CONTEXT}/Dockerfile" "${DB_CONTEXT}"
 fi
 
 echo ""

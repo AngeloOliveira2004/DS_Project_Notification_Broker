@@ -1,0 +1,5 @@
+project_id     = "<project id>"
+region         = "<region>"
+
+backend_image  = "<backend docker image>"
+frontend_image = "<frontend docker image>"

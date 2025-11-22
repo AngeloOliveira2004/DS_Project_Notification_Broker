@@ -8,9 +8,7 @@ import (
 	"myapp/internal/broker"
 	"myapp/internal/config"
 	"myapp/internal/db"
-	"myapp/internal/email"
 	"myapp/internal/ws"
-	"time"
 
 	"cloud.google.com/go/pubsub"
 	"github.com/gin-gonic/gin"
@@ -38,47 +36,24 @@ func main() {
 
 	go func() {
 		for msg := range notificationCh {
-			log.Printf("[Worker] Processing notification for user %s: %s", msg.UserID, string(msg.Payload))
-
-			// Parse payload first to extract type
-			var payload struct {
-				Type    string `json:"type"`
-				Content string `json:"payload"`
-				Email   string `json:"email,omitempty"` // optional
-			}
-			if err := json.Unmarshal(msg.Payload, &payload); err != nil {
-				log.Printf("[Worker] Failed to parse payload: %v", err)
-				continue
-			}
+			notif := msg.Notif
+			log.Printf("[Worker] Processing notification for user %s: %s", msg.UserID, msg.Notif.Payload)
 
 			// Save to Firestore
-			docID, err := database.SaveNotification(msg.UserID, msg.Payload, db.NotificationType(payload.Type))
+			docID, err := database.SaveNotification(notif)
 			if err != nil {
 				log.Printf("[Worker] Error saving notification: %v", err)
 				continue
 			}
 
-			wsPayload := map[string]interface{}{
-				"id":         docID,
-				"type":       payload.Type,
-				"payload":    payload.Content,
-				"seen":       false,
-				"created_at": time.Now().Format(time.RFC3339),
-			}
+			// Prepare payload for WebSocket
+			wsPayload := notif
+			wsPayload.ID = docID // assign Firestore doc ID
 			wsJSON, _ := json.Marshal(wsPayload)
 
 			// Send email if type is email
-			if payload.Type == "email" && payload.Email != "" {
-				mailCfg := email.Config{
-					Host: cfg.MailHost,
-					Port: cfg.MailPort,
-					User: cfg.MailUser,
-					Pass: cfg.MailPass,
-					From: cfg.MailFrom,
-				}
-				subject := "New Notification"
-				body := payload.Content
-				email.SendEmail(mailCfg, payload.Email, subject, body)
+			if notif.Type == "email" {
+				log.Printf("[Worker] TODO: implement email microservice")
 			}
 
 			wsManager.SendMessage(msg.UserID, wsJSON)

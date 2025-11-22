@@ -20,11 +20,16 @@ export default function Notifications({ userId }) {
     }
   }, []);
 
-  // --- Load existing notifications (REST) ---
   useEffect(() => {
     const load = async () => {
       try {
         const data = await getAllNotifications(userId);
+
+        if (!data || !Array.isArray(data)) {
+          setNotifications([]);
+          return;
+        }
+
         setNotifications(
           data.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
         );
@@ -35,7 +40,7 @@ export default function Notifications({ userId }) {
     };
     load();
   }, [userId]);
-
+  
   // --- WebSocket connection ---
   useEffect(() => {
     const WS_BASE =
