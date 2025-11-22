@@ -27,28 +27,25 @@ func NewDB(projectID string) *DB {
 	return &DB{Client: client}
 }
 
-func (db *DB) SaveNotification(userID string, payload []byte, notifType NotificationType) (string, error) {
-	log.Printf("[Firestore] Saving notification for user %s (type=%s)", userID, notifType)
+func (db *DB) SaveNotification(notif Notification) (string, error) {
+	log.Printf("[Firestore] Saving notification for user %s (type=%s)", notif.UserID, notif.Type)
 
 	ctx := context.Background()
 
-	notif := map[string]interface{}{
-		"type":       notifType,
-		"payload":    string(payload),
-		"seen":       false,
-		"created_at": time.Now(),
+	if notif.CreatedAt.IsZero() {
+		notif.CreatedAt = time.Now()
 	}
 
 	docRef, _, err := db.Client.
 		Collection("users").
-		Doc(userID).
+		Doc(notif.UserID).
 		Collection("notifications").
 		Add(ctx, notif)
 
 	if err != nil {
-		log.Printf("[Firestore] ERROR saving notification for user %s: %v", userID, err)
+		log.Printf("[Firestore] ERROR saving notification for user %s: %v", notif.UserID, err)
 	} else {
-		log.Printf("[Firestore] Notification saved successfully for user %s", userID)
+		log.Printf("[Firestore] Notification saved successfully for user %s", notif.UserID)
 	}
 
 	return docRef.ID, nil
@@ -69,7 +66,7 @@ func (db *DB) GetNotifications(userID string) ([]map[string]interface{}, error) 
 
 	if err != nil {
 		log.Printf("[Firestore] ERROR fetching notifications for user %s: %v", userID, err)
-		return nil, err
+		return []map[string]interface{}{}, err
 	}
 
 	log.Printf("[Firestore] Retrieved %d notifications for user %s", len(docs), userID)
