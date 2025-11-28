@@ -1,117 +1,148 @@
 .notifications-container {
-  position: relative;
+  position: absolute;
+  top: 16px;
+  right: 16px;
   display: inline-block;
+  z-index: 1000;
 }
 
-.bell-button {
+/* Bell button */
+.notifications-container .bell-button {
   background: none;
   border: none;
   cursor: pointer;
-  position: relative;
-  font-size: 1.5rem;
+  padding: 4px;
+  display: flex;
+  align-items: center;
 }
 
-.bell-icon {
-  font-size: 1.8rem;
-}
-
-.bell-badge {
+.notifications-container .bell-badge {
   position: absolute;
   top: -4px;
   right: -4px;
-  background: #e63946;
-  color: white;
-  font-size: 0.7rem;
+  background: #e63946; /* classic red counter */
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 600;
   border-radius: 50%;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.dropdown {
+/* Dropdown panel */
+.notifications-container .dropdown {
   position: absolute;
   top: 120%;
   right: 0;
-  width: 320px;
-  background: #fff;
+  width: 300px;
+  background-color: #ffffff; /* light theme */
+  color: #333;
+  border-radius: 8px;
+  padding: 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
   border: 1px solid #ddd;
-  border-radius: 10px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
-  z-index: 999;
-  padding: 10px;
+  animation: fadeIn 0.15s ease-out;
 }
 
-.dropdown-title {
-  margin: 5px 0 10px;
-  font-size: 1.1rem;
-  font-weight: 600;
-  border-bottom: 1px solid #eee;
-  padding-bottom: 4px;
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-.notification-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  max-height: 300px;
-  overflow-y: auto;
-}
-
-.notification-item {
+/* Header */
+.notifications-container .panel-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  border-bottom: 1px solid #f1f1f1;
-  padding: 8px 0;
-  gap: 10px;
+  align-items: center;
+  margin-bottom: 8px;
 }
 
-.notification-item.read {
-  opacity: 0.6;
-}
-
-.notification-content {
-  flex: 1;
-}
-
-.notification-type {
-  display: block;
-  font-weight: 600;
-  color: #457b9d;
-  margin-bottom: 2px;
-}
-
-.notification-payload {
+.notifications-container .panel-header h3 {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 1rem;
+  font-weight: 600;
   color: #333;
 }
 
-.notification-date {
-  font-size: 0.75rem;
-  color: #888;
-}
-
-.mark-button {
-  background: #457b9d;
-  color: white;
+.notifications-container .settings-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+  background: none;
   border: none;
-  border-radius: 5px;
-  padding: 4px 8px;
   cursor: pointer;
+  color: #666;
+  padding: 4px 6px;
+}
+
+.notifications-container .settings-btn:hover {
+  color: #000;
+}
+
+/* Notification list */
+.notifications-container .notification-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.notifications-container .notification-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 8px 0;
+  border-bottom: 1px solid #eee;
+  gap: 8px;
+}
+
+.notifications-container .notification-item.read {
+  opacity: 0.5;
+}
+
+.notifications-container .notification-type {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: #f4a261; /* light orange for type */
+}
+
+.notifications-container .notification-payload {
   font-size: 0.8rem;
-  transition: background 0.2s;
+  color: #333;
+  margin: 2px 0 4px;
 }
 
-.mark-button:hover {
-  background: #1d3557;
+.notifications-container .notification-date {
+  font-size: 0.7rem;
+  color: #999;
 }
 
-.no-notifications,
-.error {
+/* Mark button */
+.notifications-container .mark-button {
+  background-color: #f4a261; /* orange */
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  padding: 4px 6px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.notifications-container .mark-button:hover {
+  background-color: #e76f51; /* darker orange */
+}
+
+/* No notifications / error */
+.notifications-container .no-notifications,
+.notifications-container .error {
   text-align: center;
   color: #666;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
+  padding: 12px 0;
 }

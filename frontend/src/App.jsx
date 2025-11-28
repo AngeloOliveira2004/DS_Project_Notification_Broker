@@ -1,10 +1,10 @@
 import React from "react";
 import Notifications from "./components/Notifications";
-import Preferences from "./components/Preferences";
 import "./App.css";
 
 export default function App() {
-  const userId = 1; // hardcoded for now — can be dynamic later
+  const pathParts = window.location.pathname.split("/").filter(Boolean);
+  const userId = pathParts.length > 0 ? parseInt(pathParts[0], 10) : 1;
 
   return (
     <div className="app-container">
@@ -13,10 +13,6 @@ export default function App() {
           <Notifications userId={userId} />
         </div>
       </header>
-
-      <main className="main-content">
-        <Preferences userId={userId} />
-      </main>
     </div>
   );
 }
