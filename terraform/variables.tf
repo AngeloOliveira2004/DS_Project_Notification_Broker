@@ -3,6 +3,11 @@ variable "project_id" {
   type        = string
 }
 
+variable "pub_sub_id" {
+  description = "Global GCP Pub/Sub ID"
+  type        = string
+}
+
 variable "region" {
   description = "GCP region"
   type        = string
