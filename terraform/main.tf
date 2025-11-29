@@ -1,23 +1,4 @@
 # -----------------------------
-# Pub/Sub topic
-# -----------------------------
-resource "google_pubsub_topic" "notifications" {
-  name = "notifications"
-}
-
-# -----------------------------
-# Pub/Sub subscription
-# -----------------------------
-resource "google_pubsub_subscription" "notifications_sub" {
-  name  = "notifications-sub"
-  topic = google_pubsub_topic.notifications.name
-
-  # Optional settings
-  ack_deadline_seconds = 20
-  retain_acked_messages = false
-}
-
-# -----------------------------
 # Cloud Run: Backend
 # -----------------------------
 resource "google_cloud_run_service" "backend" {
@@ -31,7 +12,7 @@ resource "google_cloud_run_service" "backend" {
 
         env {
           name  = "PUBSUB_PROJECT_ID"
-          value = var.project_id
+          value = var.pub_sub_id
         }
 
         env {
