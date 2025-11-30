@@ -6,3 +6,5 @@ terraform.tfstate.lock
 terraform.tfvars
 .env
 .DS_Store
+node_modules/
+dist/

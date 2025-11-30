@@ -47,6 +47,7 @@ func (h *Handlers) GetAllNotifications(c *gin.Context) {
 			Type:      doc["type"].(string),
 			Payload:   doc["payload"].(string),
 			Seen:      doc["seen"].(bool),
+			Hyperlink: doc["hyperlink"].(string),
 			CreatedAt: createdAt,
 		})
 	}
@@ -79,6 +80,7 @@ func (h *Handlers) GetUnseenNotifications(c *gin.Context) {
 				Type:      doc["type"].(string),
 				Payload:   doc["payload"].(string),
 				Seen:      false,
+				Hyperlink: doc["hyperlink"].(string),
 				CreatedAt: createdAt,
 			})
 		}
