@@ -1,5 +1,4 @@
 .notifications-container {
-  position: absolute;
   top: 16px;
   right: 16px;
   display: inline-block;
@@ -17,9 +16,6 @@
 }
 
 .notifications-container .bell-badge {
-  position: absolute;
-  top: -4px;
-  right: -4px;
   background: #e63946; /* classic red counter */
   color: #fff;
   font-size: 0.65rem;
