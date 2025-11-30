@@ -1,15 +1,21 @@
 import React, { useEffect, useState, useRef } from "react";
+import { FiBell, FiSettings } from "react-icons/fi";
 import "./Notifications.css";
 
+import Preferences from "./Preferences";
 import {
-  getAllNotifications,
+  getUnseenNotifications,
   markNotificationAsSeen,
 } from "../api/notifications";
+
+const WS_BASE = "wss://notifications-backend-112403856761.europe-west2.run.app/ws";
 
 export default function Notifications({ userId }) {
   const [notifications, setNotifications] = useState([]);
   const [error, setError] = useState(null);
   const [open, setOpen] = useState(false);
+  const [showPreferences, setShowPreferences] = useState(false);
+
   const dropdownRef = useRef(null);
   const ws = useRef(null);
 
@@ -23,7 +29,7 @@ export default function Notifications({ userId }) {
   useEffect(() => {
     const load = async () => {
       try {
-        const data = await getAllNotifications(userId);
+        const data = await getUnseenNotifications(userId);
 
         if (!data || !Array.isArray(data)) {
           setNotifications([]);
@@ -40,7 +46,7 @@ export default function Notifications({ userId }) {
     };
     load();
   }, [userId]);
-  
+
   // --- WebSocket connection ---
   useEffect(() => {
     const WS_BASE =
@@ -106,9 +112,9 @@ export default function Notifications({ userId }) {
 
   return (
     <div className="notifications-container" ref={dropdownRef}>
-      {/* Bell icon */}
+      {/* BELL BUTTON */}
       <button onClick={() => setOpen((o) => !o)} className="bell-button">
-        <span className="bell-icon">🔔</span>
+        <FiBell size={24} color="#f4a261" />
         {unreadCount > 0 && (
           <span className="bell-badge">
             {unreadCount > 9 ? "9+" : unreadCount}
@@ -116,41 +122,71 @@ export default function Notifications({ userId }) {
         )}
       </button>
 
-      {/* Dropdown */}
+      {/* DROPDOWN PANEL */}
       {open && (
         <div className="dropdown">
-          <h3 className="dropdown-title">Notifications</h3>
-          {error && <p className="error">{error}</p>}
-          {notifications.length === 0 ? (
-            <p className="no-notifications">No notifications yet.</p>
-          ) : (
-            <ul className="notification-list">
-              {notifications.map((n) => (
-                <li
-                  key={n.id || Math.random()}
-                  className={`notification-item ${n.seen ? "read" : ""}`}
-                >
-                  <div className="notification-content">
-                    <strong className="notification-type">
-                      {n.type?.toUpperCase() || "UNKNOWN"}
-                    </strong>
-                    <p className="notification-payload">{n.payload}</p>
-                    <small className="notification-date">
-                      {new Date(n.created_at || Date.now()).toLocaleString()}
-                    </small>
-                  </div>
-                  {!n.seen && (
-                    <button
-                      onClick={() => handleMarkAsRead(n)}
-                      className="mark-button"
-                    >
-                      Mark
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
+          <div className="panel-header">
+            <h3>{showPreferences ? "Preferences" : "Notifications"}</h3>
+
+            <button
+              className="settings-btn"
+              onClick={() => setShowPreferences((p) => !p)}
+            >
+              {showPreferences ? "Back" : <FiSettings size={20} />}
+            </button>
+          </div>
+
+          <div className="panel-body">
+            {/* Show preferences */}
+            {showPreferences ? (
+              <Preferences userId={userId} />
+            ) : (
+              <>
+                {error && <p className="error">{error}</p>}
+                {notifications.length === 0 ? (
+                  <p className="no-notifications">No notifications yet.</p>
+                ) : (
+                  <ul className="notification-list">
+                    {notifications.map((n) => (
+                      <li
+                        key={n.id}
+                        className={`notification-item ${n.seen ? "read" : ""}`}
+                      >
+                        <a
+                              href={n.hyperlink || "#"}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() => handleMarkAsRead(n)}
+                            >
+                        <div className="notification-content">
+                          <strong className="notification-type">
+                            {n.type?.toUpperCase() || "UNKNOWN"}
+                          </strong>
+
+                          <p className="notification-payload">
+                              {n.payload}
+                          </p>
+
+                          <small className="notification-date">
+                            {new Date(n.created_at || Date.now()).toLocaleString()}
+                          </small>
+                        </div>
+                        </a>
+                        {!n.seen && (
+                          <button
+                            onClick={() => handleMarkAsRead(n)}
+                            className="mark-button"
+                          >
+                            Mark
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+          </div>
         </div>
       )}
     </div>

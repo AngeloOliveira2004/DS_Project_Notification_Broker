@@ -16,6 +16,7 @@ type Notification struct {
 	Payload   string `json:"payload"`
 	Seen      bool   `json:"seen"`
 	CreatedAt string `json:"created_at"`
+	Hyperlink string `json:"hyperlink"`
 }
 
 // Handlers holds the DB reference
@@ -47,6 +48,7 @@ func (h *Handlers) GetAllNotifications(c *gin.Context) {
 			Type:      doc["type"].(string),
 			Payload:   doc["payload"].(string),
 			Seen:      doc["seen"].(bool),
+			Hyperlink: doc["hyperlink"].(string),
 			CreatedAt: createdAt,
 		})
 	}
@@ -79,6 +81,7 @@ func (h *Handlers) GetUnseenNotifications(c *gin.Context) {
 				Type:      doc["type"].(string),
 				Payload:   doc["payload"].(string),
 				Seen:      false,
+				Hyperlink: doc["hyperlink"].(string),
 				CreatedAt: createdAt,
 			})
 		}

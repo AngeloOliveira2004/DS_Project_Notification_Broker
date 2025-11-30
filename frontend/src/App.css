@@ -1,39 +1,15 @@
-.app-container {
-  font-family: system-ui, -apple-system, sans-serif;
-  background: #f8f9fa;
+body {
+  margin: 0;
+  color: #fff;
+  font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
+  background-image: linear-gradient(to bottom, #020917, #101725);
+}
+
+.content {
+  display: flex;
   min-height: 100vh;
-  padding: 20px;
-  display: flex;
+  line-height: 1.1;
+  text-align: center;
   flex-direction: column;
-  align-items: center;
-}
-
-.top-bar {
-  width: 100%;
-  display: flex;
-  justify-content: flex-end;
-  padding: 10px 20px;
-  background: #fff;
-  border-bottom: 1px solid #ddd;
-  margin-bottom: 20px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
-}
-
-.notifications-wrapper {
-  position: relative;
-}
-
-.main-content {
-  display: flex;
   justify-content: center;
-  width: 100%;
-  max-width: 900px;
-  padding: 20px;
-}
-
-@media (max-width: 768px) {
-  .main-content {
-    flex-direction: column;
-    align-items: center;
-  }
 }

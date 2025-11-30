@@ -44,7 +44,7 @@ export default function Preferences({ userId }) {
     try {
       setSaving(true);
       await updatePreferences(userId, prefs);
-      setMessage("Preferences saved successfully ✅");
+      setMessage("Preferences saved successfully");
       setTimeout(() => setMessage(""), 3000);
     } catch (err) {
       console.error("Error saving preferences:", err);

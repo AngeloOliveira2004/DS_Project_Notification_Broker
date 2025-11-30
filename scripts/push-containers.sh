@@ -10,8 +10,8 @@ REGION="europe-west2"
 ARTIFACT_REPO="push-notifications"
 
 # Toggle which containers to push
-PUSH_BACKEND=true
-PUSH_FRONTEND=false
+PUSH_BACKEND=false
+PUSH_FRONTEND=true
 
 # Image names
 BACKEND_IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${ARTIFACT_REPO}/backend:latest"
