@@ -1,56 +1,68 @@
 package broker
 
 import (
-    "context"
-    "encoding/json"
-    "log"
-    "myapp/internal/config"
-    "myapp/internal/db"
+	"context"
+	"log"
 
-    pubsub "cloud.google.com/go/pubsub"
+	"myapp/internal/config"
+	"myapp/internal/db"
+	notifpb "myapp/proto"
+
+	pubsub "cloud.google.com/go/pubsub"
+	"google.golang.org/protobuf/proto"
 )
 
-// NotificationMessage represents a parsed, validated notification ready for processing
+// NotificationMessage carries the validated notification to processing
 type NotificationMessage struct {
-    UserID string
-    Notif  db.Notification
+	UserID string
+	Notif  db.Notification
 }
 
-// StartSubscriber continuously listens to the Pub/Sub topic and sends messages to notificationCh
+// StartSubscriber listens to Pub/Sub and decodes protobuf messages
 func StartSubscriber(ctx context.Context, cfg *config.Config, notificationCh chan<- NotificationMessage, client *pubsub.Client) {
-    subName := "notifications-sub" // subscription name
+	subName := "notifications-sub"
 
-    sub := client.Subscription(subName)
-    log.Printf("[Broker] Listening on subscription %s", subName)
+	sub := client.Subscription(subName)
+	log.Printf("[Broker] Listening on subscription %s", subName)
 
-    err := sub.Receive(ctx, func(ctx context.Context, msg *pubsub.Message) {
-        log.Printf("[Broker] Received raw message: %s", string(msg.Data))
+	err := sub.Receive(ctx, func(ctx context.Context, msg *pubsub.Message) {
+		log.Printf("[Broker] Received protobuf message (%d bytes)", len(msg.Data))
 
-        // Attempt to parse into db.Notification
-        var notif db.Notification
-        if err := json.Unmarshal(msg.Data, &notif); err != nil {
-            log.Printf("[Broker] Invalid notification JSON, skipping. Error: %v", err)
-            msg.Ack()
-            return
-        }
+		// 1. Decode protobuf into notifpb.Notification
+		var pb notifpb.NotificationMessage
+		if err := proto.Unmarshal(msg.Data, &pb); err != nil {
+			log.Printf("[Broker] Failed to decode protobuf: %v", err)
+			msg.Ack()
+			return
+		}
 
-        // Validate required fields
-        if notif.UserID == "" || notif.Type == "" || notif.Payload == "" || notif.CreatedAt.IsZero() {
-            log.Printf("[Broker] Invalid notification, missing required fields: %+v", notif)
-            msg.Ack()
-            return
-        }
+		// 2. Validate required fields (protobuf doesn't enforce)
+		if pb.UserId == "" || pb.Type == "" || pb.Payload == "" || pb.CreatedAt == "" {
+			log.Printf("[Broker] Invalid fields in protobuf message user_id=%s type=%s payload=%s created_at=%s", pb.UserId, pb.Type, pb.Payload, pb.CreatedAt)
+			msg.Ack()
+			return
+		}
 
-        // Forward to processing channel
-        notificationCh <- NotificationMessage{
-            UserID: notif.UserID,
-            Notif:  notif,
-        }
+		// 3. Convert protobuf message → db.Notification
+		notif := db.Notification{
+			UserID:    pb.UserId,
+			Type:      db.NotificationType(pb.Type),
+			Title:     pb.Title,
+			Payload:   pb.Payload,
+			Hyperlink: pb.Hyperlink,
+			CreatedAt: db.ParseTimestamp(pb.CreatedAt),
+		}
 
-        msg.Ack()
-    })
+		// 4. Forward to processing channel
+		notificationCh <- NotificationMessage{
+			UserID: notif.UserID,
+			Notif:  notif,
+		}
 
-    if err != nil {
-        log.Printf("[Broker] Error receiving messages: %v", err)
-    }
+		msg.Ack()
+	})
+
+	if err != nil {
+		log.Printf("[Broker] Error receiving messages: %v", err)
+	}
 }

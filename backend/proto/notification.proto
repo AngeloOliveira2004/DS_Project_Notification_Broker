@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package notifications;
+
+option go_package = "myapp/proto;proto";
+
+// Main message used to publish through Pub/Sub
+message NotificationMessage {
+  string user_id = 1;
+  string type = 2;        // e.g. wishlist, bid, etc.
+  string title = 3;       // Title shown in the UI
+  string payload = 4;     // Long description
+  string hyperlink = 5;   // Link to redirect the user
+  string created_at = 6;  // ISO timestamp
+}
