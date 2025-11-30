@@ -1,34 +1,49 @@
 package email
 
 import (
-	"fmt"
+	"context"
+	"encoding/json"
 	"log"
-	"net/smtp"
+
+	"cloud.google.com/go/pubsub"
 )
 
-// Config holds email server credentials
-type Config struct {
-	Host string
-	Port string
-	User string
-	Pass string
-	From string
-}
+// TestSend publishes a test email message to Pub/Sub
+func TestSend(ctx context.Context, projectID string) {
+	topicID := "email-topic"
 
-// SendEmail sends a simple email
-func SendEmail(cfg Config, to, subject, body string) error {
-	addr := fmt.Sprintf("%s:%s", cfg.Host, cfg.Port)
-
-	auth := smtp.PlainAuth("", cfg.User, cfg.Pass, cfg.Host)
-
-	msg := []byte(fmt.Sprintf("To: %s\r\nSubject: %s\r\n\r\n%s\r\n", to, subject, body))
-
-	err := smtp.SendMail(addr, auth, cfg.From, []string{to}, msg)
+	client, err := pubsub.NewClient(ctx, projectID)
 	if err != nil {
-		log.Printf("[Email] Failed to send email to %s: %v", to, err)
-		return err
+		log.Printf("[Worker] Failed to create Pub/Sub client: %v", err)
+		return
+	}
+	defer client.Close()
+
+	topic := client.Topic(topicID)
+
+	// Hardcoded test message
+	msg := map[string]interface{}{
+		"emails":  []string{"test@gmail.com"},
+		"subject": "Test Email",
+		"body":    "This is a test body",
+		"html":    "<b>This is a test HTML body</b>",
 	}
 
-	log.Printf("[Email] Sent email to %s", to)
-	return nil
+	data, err := json.Marshal(msg)
+	if err != nil {
+		log.Printf("[Worker] Failed to marshal JSON: %v", err)
+		return
+	}
+
+	result := topic.Publish(ctx, &pubsub.Message{
+		Data: data,
+	})
+
+	id, err := result.Get(ctx)
+	if err != nil {
+		log.Printf("[Worker] Failed to publish message: %v", err)
+		return
+	}
+
+	log.Printf("[Worker] Published test message to topic %s with ID: %s", topicID, id)
 }
