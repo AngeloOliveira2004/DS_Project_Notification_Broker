@@ -8,6 +8,8 @@ import {
   markNotificationAsSeen,
 } from "../api/notifications";
 
+const WS_BASE ="wss://notifications-backend-112403856761.europe-west2.run.app/ws";
+
 export default function Notifications({ userId }) {
   const [notifications, setNotifications] = useState([]);
   const [error, setError] = useState(null);

@@ -146,3 +146,19 @@
   font-size: 0.85rem;
   padding: 12px 0;
 }
+
+.notifications-container .notification-toggle-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #666;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  transition: color 0.15s;
+}
+
+.notifications-container .notification-toggle-btn:hover {
+  color: #000;
+}
+

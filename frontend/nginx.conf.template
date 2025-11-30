@@ -5,7 +5,24 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
-    location / {
-        try_files $uri /index.html;
+    # Static assets with proper CORS
+    location ~* ^/static/.*\.(js|css|json|ico|png|svg)$ {
+        add_header 'Access-Control-Allow-Origin' '*' always;
+        add_header 'Access-Control-Allow-Methods' 'GET, OPTIONS';
+        add_header 'Access-Control-Allow-Headers' 'Content-Type';
+        try_files $uri =404;
     }
+
+    # SPA fallback
+    location / {
+        try_files $uri $uri/ /index.html;
+        add_header 'Access-Control-Allow-Origin' '*' always;
+    }
+
+    # Optional: gzip compression
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 6;
+    gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript;
 }
