@@ -1,0 +1,8 @@
+{
+  "user_id": "1",
+  "type": "sms",
+  "title": "Phone Verification",
+  "payload": "A verification code has been sent to your phone number.",
+  "hyperlink": "https://madeinportugal.com/sms/1",
+  "created_at": ""
+}

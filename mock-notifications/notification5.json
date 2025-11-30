@@ -1,0 +1,8 @@
+{
+  "user_id": "1",
+  "type": "delivery",
+  "title": "Order Shipped",
+  "payload": "Your order has left the warehouse and is on the way.",
+  "hyperlink": "https://madeinportugal.com/delivery/1",
+  "created_at": ""
+}
