@@ -1,14 +1,14 @@
 import React, { useEffect, useState, useRef } from "react";
-import { FiBell, FiSettings } from "react-icons/fi"; 
+import { FiBell, FiSettings } from "react-icons/fi";
 import "./Notifications.css";
 
 import Preferences from "./Preferences";
 import {
-  getAllNotifications,
+  getUnseenNotifications,
   markNotificationAsSeen,
 } from "../api/notifications";
 
-const WS_BASE ="wss://notifications-backend-112403856761.europe-west2.run.app/ws";
+const WS_BASE = "wss://notifications-backend-112403856761.europe-west2.run.app/ws";
 
 export default function Notifications({ userId }) {
   const [notifications, setNotifications] = useState([]);
@@ -29,7 +29,7 @@ export default function Notifications({ userId }) {
   useEffect(() => {
     const load = async () => {
       try {
-        const data = await getAllNotifications(userId);
+        const data = await getUnseenNotifications(userId);
 
         if (!data || !Array.isArray(data)) {
           setNotifications([]);
@@ -46,7 +46,7 @@ export default function Notifications({ userId }) {
     };
     load();
   }, [userId]);
-  
+
   // --- WebSocket connection ---
   useEffect(() => {
     const WS_BASE =
@@ -114,7 +114,7 @@ export default function Notifications({ userId }) {
     <div className="notifications-container" ref={dropdownRef}>
       {/* BELL BUTTON */}
       <button onClick={() => setOpen((o) => !o)} className="bell-button">
-       <FiBell size={24} color="#f4a261"/>
+        <FiBell size={24} color="#f4a261" />
         {unreadCount > 0 && (
           <span className="bell-badge">
             {unreadCount > 9 ? "9+" : unreadCount}
@@ -132,7 +132,7 @@ export default function Notifications({ userId }) {
               className="settings-btn"
               onClick={() => setShowPreferences((p) => !p)}
             >
-              {showPreferences ? "Back" : <FiSettings size={20}/>}
+              {showPreferences ? "Back" : <FiSettings size={20} />}
             </button>
           </div>
 
@@ -152,17 +152,26 @@ export default function Notifications({ userId }) {
                         key={n.id}
                         className={`notification-item ${n.seen ? "read" : ""}`}
                       >
+                        <a
+                              href={n.hyperlink || "#"}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() => handleMarkAsRead(n)}
+                            >
                         <div className="notification-content">
                           <strong className="notification-type">
                             {n.type?.toUpperCase() || "UNKNOWN"}
                           </strong>
-                          <p className="notification-payload">{n.payload}</p>
+
+                          <p className="notification-payload">
+                              {n.payload}
+                          </p>
+
                           <small className="notification-date">
-                            {new Date(
-                              n.created_at || Date.now()
-                            ).toLocaleString()}
+                            {new Date(n.created_at || Date.now()).toLocaleString()}
                           </small>
                         </div>
+                        </a>
                         {!n.seen && (
                           <button
                             onClick={() => handleMarkAsRead(n)}

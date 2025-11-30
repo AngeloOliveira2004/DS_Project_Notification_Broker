@@ -16,6 +16,7 @@ type Notification struct {
 	Payload   string `json:"payload"`
 	Seen      bool   `json:"seen"`
 	CreatedAt string `json:"created_at"`
+	Hyperlink string `json:"hyperlink"`
 }
 
 // Handlers holds the DB reference

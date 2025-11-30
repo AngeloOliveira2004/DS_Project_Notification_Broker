@@ -22,7 +22,7 @@ const App = () => {
       <hr style={{ margin: "1.5rem 0" }} />
 
       {/* This is the actual micro-frontend component */}
-      <Notifications userId="1" />
+      <Notifications userId="2" />
     </div>
   );
 };

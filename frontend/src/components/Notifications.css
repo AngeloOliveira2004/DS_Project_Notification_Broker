@@ -158,3 +158,31 @@
   color: #000;
 }
 
+.notifications-container .notification-item a {
+  text-decoration: none;
+  color: inherit;     
+  flex: 1;        
+  min-width: 0;       
+  display: block; 
+}
+
+.notifications-container .notification-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  
+  padding: 10px 12px;
+  border-radius: 6px;
+  transition: background-color 0.4s ease; 
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.notifications-container .notification-item:hover {
+  background-color: #d2d2d2; 
+}
+
+.notifications-container .mark-button {
+  margin-top: 4px; 
+  flex-shrink: 0;  
+}
