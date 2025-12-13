@@ -1,6 +1,5 @@
 .notifications-container {
-  top: 16px;
-  right: 16px;
+  position: relative;
   display: inline-block;
   z-index: 1000;
 }
