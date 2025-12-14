@@ -9,3 +9,4 @@ terraform.tfvars
 node_modules/
 dist/
 backend/temp
+.secrets
