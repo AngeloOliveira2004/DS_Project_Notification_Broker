@@ -3,9 +3,6 @@ package api
 import (
 	"log"
 	"net/http"
-
-	"myapp/internal/db"
-
 	"github.com/gin-gonic/gin"
 )
 
@@ -19,9 +16,17 @@ type Notification struct {
 	Hyperlink string `json:"hyperlink"`
 }
 
+// NotificationStore defines the DB operations used by handlers
+type NotificationStore interface {
+	GetNotifications(userID string) ([]map[string]interface{}, error)
+	MarkNotificationSeen(userID, notificationID string) error
+	GetPreferences(userID string) (map[string]interface{}, error)
+	UpdatePreferences(userID string, prefs map[string]interface{}) error
+}
+
 // Handlers holds the DB reference
 type Handlers struct {
-	DB *db.DB
+	DB NotificationStore
 }
 
 // GetAllNotifications handles GET /:user_id/notifications
