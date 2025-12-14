@@ -8,6 +8,7 @@ import (
 	"myapp/internal/broker"
 	"myapp/internal/config"
 	"myapp/internal/db"
+	"myapp/internal/email"
 	"myapp/internal/ws"
 
 	"cloud.google.com/go/pubsub"
@@ -51,10 +52,8 @@ func main() {
 			wsPayload.ID = docID // assign Firestore doc ID
 			wsJSON, _ := json.Marshal(wsPayload)
 
-			// Send email if type is email
-			if notif.Type == "email" {
-				log.Printf("[Worker] TODO: implement email microservice")
-			}
+			// REMOVE: Just to test email microservice
+			email.TestSend(ctx, "ds-push-notifications-476917")
 
 			wsManager.SendMessage(msg.UserID, wsJSON)
 		}
